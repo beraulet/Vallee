@@ -1,5 +1,5 @@
 // Cache hors-ligne : l'app s'ouvre même sans réseau.
-const CACHE = 'vallee-v3';
+const CACHE = 'vallee-v4';
 const ASSETS = [
   './', 'index.html', 'manifest.webmanifest',
   'css/tokens.css', 'css/base.css', 'css/bento.css',

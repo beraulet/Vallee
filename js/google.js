@@ -39,7 +39,14 @@ export async function connect(extraScopes = []) {
   await loadGis();
   const wanted = [...new Set([...GOOGLE_SCOPES, ...(token?.scopes || []), ...extraScopes])];
   return new Promise((resolve, reject) => {
-    client ||= google.accounts.oauth2.initTokenClient({ client_id: GOOGLE_CLIENT_ID, scope: '', callback: () => {} });
+    // Un client par demande : GIS exige les autorisations dès l'initialisation
+    client = google.accounts.oauth2.initTokenClient({
+      client_id: GOOGLE_CLIENT_ID,
+      scope: wanted.join(' '),
+      include_granted_scopes: true,
+      prompt: '',
+      callback: () => {},
+    });
     client.callback = (resp) => {
       if (resp.error) return reject(resp);
       saveToken({
@@ -50,7 +57,7 @@ export async function connect(extraScopes = []) {
       resolve(token);
     };
     client.error_callback = (err) => reject(err);
-    client.requestAccessToken({ scope: wanted.join(' '), include_granted_scopes: true, prompt: '' });
+    client.requestAccessToken();
   });
 }
 
