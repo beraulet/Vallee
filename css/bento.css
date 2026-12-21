@@ -251,7 +251,38 @@ div.tile--jar { display: flex; flex: 1; }
 .tile[data-tile="sleep"] .tile-big, .tile[data-tile="steps"] .tile-big, .tile[data-tile="sleep"] .tile-sub { padding-right: calc(var(--vig) + 4px); }
 
 /* Accueil : on laisse voir la chaumière avant les tuiles */
-.home .hero { min-height: clamp(230px, 40vh, 460px); }
+.home .hero { min-height: clamp(230px, 40vh, 460px); flex-wrap: nowrap; justify-content: space-between; padding-bottom: 6px; }
+.hero-chips { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 8px; }
+
+/* Bocal et chaudron posés dans l'herbe */
+.keepsakes { display: flex; align-items: flex-end; gap: clamp(8px, 2vw, 28px); flex: none; }
+.keepsake { display: block; border-radius: 16px; transition: transform .35s var(--ease); }
+.keepsake:hover { transform: translateY(-4px); }
+.keepsake .jar { width: clamp(84px, 9vw, 126px); }
+.pot { position: relative; width: clamp(128px, 15vw, 212px); }
+.pot img { display: block; width: 100%; }
+.keepsake img { transition: filter 2s; }
+[data-moment="soir"] .keepsake img { filter: brightness(.88) sepia(.18); }
+[data-moment="nuit"] .keepsake img { filter: brightness(.66) saturate(.85); }
+.steam { position: absolute; left: 34%; top: 26%; width: 11%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgba(255, 250, 238, .9), rgba(255, 246, 230, 0) 70%); opacity: 0; animation: steam 4.8s ease-out infinite; pointer-events: none; }
+.steam:nth-of-type(2) { left: 46%; animation-delay: 1.6s; }
+.steam:nth-of-type(3) { left: 40%; animation-delay: 3.2s; }
+@keyframes steam { 0% { opacity: 0; transform: translateY(0) scale(.7); } 25% { opacity: .75; } 100% { opacity: 0; transform: translate(30%, -330%) scale(2.6); } }
+@media (prefers-reduced-motion: reduce) { .steam { animation: none; } }
+@media (max-width: 620px) { .hero-chips { flex-direction: column; align-items: flex-start; } .hero-chips .long { display: none; } .hero-chips .chip { white-space: nowrap; } }
+
+/* Repas de la semaine */
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.meal-day { display: flex; flex-direction: column; gap: 4px; padding: 10px; border-radius: 14px; background: var(--surface-solid); border: 1px solid rgba(58,44,30,.2); }
+.meal-day.is-today { border-color: var(--persimmon); background: color-mix(in oklab, var(--honey) 16%, var(--surface-solid)); }
+.meal-day textarea { width: 100%; border: 0; padding: 0; background: none; resize: none; font: inherit; font-size: .95rem; color: var(--text); }
+.meal-day textarea::placeholder { color: var(--text-faint); opacity: .7; }
+@media (max-width: 760px) {
+  .week { grid-template-columns: 1fr; gap: 6px; }
+  .meal-day { flex-direction: row; align-items: center; padding: 8px 12px; }
+  .meal-day .tile-meta { width: 58px; flex: none; }
+  .meal-day textarea { height: 1.5em; }
+}
 .tile-big, .month-title, .field-big { font-variant-numeric: lining-nums; }
 .tile[data-tile="steps"] { --vig: 104px; }
 .tile[data-tile="steps"] .tile-big, .tile[data-tile="sleep"] .tile-big { white-space: nowrap; }

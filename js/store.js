@@ -6,6 +6,7 @@ const defaults = () => ({
   habits: [
     { id: 'eau-matin', label: "Boire de l'eau au réveil" },
   ],
+  meals: {},           // 'YYYY-MM-DD' -> plat prévu
   updatedAt: 0,
 });
 

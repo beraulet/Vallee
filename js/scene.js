@@ -4,7 +4,7 @@ export const ASSETS = {
   paysage: true,
   paysageMobile: true,
   nuages: true,
-  vignettes: { sommeil: true, habitudes: true, pas: true, agenda: true, taches: true, cuisine: true },
+  vignettes: { sommeil: true, habitudes: true, pas: true, agenda: true, taches: true, 'chaudron-plein': true, 'chaudron-vide': true },
 };
 
 // Repères dans l'image, en % de sa largeur / hauteur. Fenêtres : [x, y, largeur, hauteur] depuis le centre.

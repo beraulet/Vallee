@@ -1,14 +1,15 @@
-import { hasPainted, isMobileScene, renderPainted, lightFireflies, vignette, applyVignettes } from '../scene.js?v=202612212046';
-import { renderValley, seasonOf, momentOf } from '../valley.js?v=202612212046';
-import { get, day, update, updateDay, todayKey } from '../store.js?v=202612212046';
-import { applyAmbiance } from '../ambiance.js?v=202612212046';
-import { isConnected, connectHealth } from '../google.js?v=202612212046';
-import { HEALTH_SCOPES } from '../config.js?v=202612212046';
-import { todayEvents, quickAdd } from '../calendar.js?v=202612212046';
-import { openTasks, completeTask, addTask } from '../tasks.js?v=202612212046';
-import { jarHtml } from '../jar.js?v=202612212046';
-import { monthSummary } from './budget.js?v=202612212046';
-import { healthReady, healthExpired, syncHealth } from '../health.js?v=202612212046';
+import { hasPainted, isMobileScene, renderPainted, lightFireflies, vignette, applyVignettes } from '../scene.js?v=202612212111';
+import { renderValley, seasonOf, momentOf } from '../valley.js?v=202612212111';
+import { get, day, update, updateDay, todayKey } from '../store.js?v=202612212111';
+import { applyAmbiance } from '../ambiance.js?v=202612212111';
+import { isConnected, connectHealth } from '../google.js?v=202612212111';
+import { HEALTH_SCOPES } from '../config.js?v=202612212111';
+import { todayEvents, quickAdd } from '../calendar.js?v=202612212111';
+import { openTasks, completeTask, addTask } from '../tasks.js?v=202612212111';
+import { jarHtml } from '../jar.js?v=202612212111';
+import { potHtml } from '../pot.js?v=202612212111';
+import { monthSummary } from './budget.js?v=202612212111';
+import { healthReady, healthExpired, syncHealth } from '../health.js?v=202612212111';
 
 const SEASON_LABEL = { hiver: 'Hiver', printemps: 'Printemps', ete: 'Été', automne: 'Automne' };
 const STEP_GOAL = 8000;
@@ -61,7 +62,7 @@ function heroHtml() {
   const d = day();
   const done = habits.filter((h) => d.habits?.[h.id]).length;
   return `
-    <span class="chip">${SEASON_LABEL[seasonOf()]} dans la vallée</span>
+    <span class="chip">${SEASON_LABEL[seasonOf()]}<span class="long"> dans la vallée</span></span>
     <span class="chip">${done}/${habits.length} habitude${habits.length > 1 ? 's' : ''}</span>`;
 }
 
@@ -200,28 +201,31 @@ function tasksHtml() {
       <button class="btn-soft" type="submit">Ajouter</button></form>` : ''}`;
 }
 
-function budgetHtml() {
-  const m = cache.budget;
-  const eur = (n) => (Number(n) || 0).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
-  let body;
-  if (!isConnected()) body = `<div class="tile--jar"><div class="jar-text">${needsGoogle('ton budget')}</div>${jarHtml(1)}</div>`;
-  else if (!m) body = '<p class="tile-empty">Chargement…</p>';
-  else {
-    const pct = m.budget ? Math.min(100, (m.spent / m.budget) * 100) : 0;
-    body = `
-      <div class="tile--jar">
-        <div class="jar-text">
-          <p class="tile-big">${eur(m.reste)}</p>
-          <p class="tile-sub">reste à vivre · ${eur(m.spent)} dépensés${m.budget ? ` sur ${eur(m.budget)}` : ''}</p>
-          <div class="tile-foot"><div class="gauge ${m.budget && m.spent > m.budget ? 'over' : ''}"><span style="--v:${pct}%"></span></div></div>
-        </div>
-        ${jarHtml(m.rate, { label: m.rate != null ? `Bocal rempli à ${Math.max(0, Math.round(m.rate * 100))} %` : 'Bocal vide' })}
-      </div>`;
-  }
-  return `<div class="tile-head"><h2 class="tile-title">Budget du mois</h2><a class="tile-meta" href="#/budget">ouvrir</a></div>${body}`;
+// Dernier niveau connu du bocal, pour l'afficher même quand la session Google a expiré
+const JAR_KEY = 'vallee:jar';
+function jarLevel() {
+  const month = todayKey().slice(0, 7);
+  if (cache.budget) return { known: cache.budget.rate != null, rate: cache.budget.rate, connected: true };
+  try {
+    const saved = JSON.parse(localStorage.getItem(JAR_KEY));
+    if (saved?.month === month && saved.rate != null) return { known: true, rate: saved.rate, connected: true };
+  } catch { /* rien d'enregistré */ }
+  return { known: false, connected: isConnected() };
 }
 
-const TILES = { budget: budgetHtml, hero: heroHtml, sleep: sleepHtml, habits: habitsHtml, steps: stepsHtml, agenda: agendaHtml, tasks: tasksHtml };
+// Le bocal et le chaudron, posés dans l'herbe : pas de tuile, juste leur niveau. Le détail est dans leurs onglets.
+function keepsakesHtml() {
+  const jar = jarLevel();
+  const jarText = jar.known ? `Budget : il reste ${Math.max(0, Math.round(jar.rate * 100))} % des revenus du mois`
+    : jar.connected ? 'Budget : renseigne ton salaire pour remplir le bocal' : 'Budget : connecte-toi à Google pour remplir le bocal';
+  const meal = get().meals[todayKey()];
+  const mealText = meal ? `Au menu : ${meal}` : "Aucun repas prévu aujourd'hui";
+  return `
+    <a class="keepsake" href="#/budget" aria-label="${esc(jarText)}" title="${esc(jarText)}">${jarHtml(jar.rate)}</a>
+    <a class="keepsake" href="#/cuisine" aria-label="${esc(mealText)}" title="${esc(mealText)}">${potHtml(Boolean(meal))}</a>`;
+}
+
+const TILES = { keepsakes: keepsakesHtml, hero: heroHtml, sleep: sleepHtml, habits: habitsHtml, steps: stepsHtml, agenda: agendaHtml, tasks: tasksHtml };
 
 function paint(...names) {
   if (!root || !root.isConnected) return;
@@ -266,8 +270,12 @@ async function loadHealth() {
 
 async function loadBudgetSummary() {
   if (!isConnected()) return;
-  try { cache.budget = await monthSummary(); } catch (e) { console.warn(e); }
-  paint('budget');
+  const before = jarLevel().rate;
+  try {
+    cache.budget = await monthSummary();
+    localStorage.setItem(JAR_KEY, JSON.stringify({ month: todayKey().slice(0, 7), rate: cache.budget.rate }));
+  } catch (e) { console.warn(e); }
+  if (jarLevel().rate !== before) paint('keepsakes');
 }
 
 export function refreshHome() {
@@ -279,18 +287,16 @@ export function refreshHome() {
 export function renderHome(el) {
   paintValley();
   el.innerHTML = `<div class="home">
-  <div class="hero" data-tile="hero"></div>
+  <div class="hero">
+    <div class="hero-chips" data-tile="hero"></div>
+    <div class="keepsakes" data-tile="keepsakes"></div>
+  </div>
   <section class="bento">
     <article class="tile" data-tint="mist" data-tile="sleep" ${vignette('sommeil')} style="--w:4; --h:2; --w-md:3"></article>
     <article class="tile" data-tint="honey" data-tile="habits" ${vignette('habitudes')} style="--w:5; --h:2; --w-md:3"></article>
     <article class="tile" data-tint="sage" data-tile="steps" ${vignette('pas')} style="--w:3; --h:2; --w-md:6"></article>
     <article class="tile" data-tint="jade" data-tile="agenda" ${vignette('agenda')} style="--w:6; --h:3; --w-md:6"></article>
     <article class="tile" data-tint="blossom" data-tile="tasks" ${vignette('taches')} style="--w:6; --h:3; --w-md:6"></article>
-    <article class="tile" data-tint="persimmon" data-secondary data-tile="budget" style="--w:6; --h:2; --w-md:3"></article>
-    <article class="tile" data-tint="plum" data-secondary ${vignette('cuisine')} style="--w:6; --h:2; --w-md:3">
-      <div class="tile-head"><h2 class="tile-title">Au menu</h2><a class="tile-meta" href="#/cuisine">ouvrir</a></div>
-      <p class="tile-empty">Le plat prévu ce soir (étape 4).</p>
-    </article>
   </section></div>`;
   root = el.firstElementChild;
   applyVignettes(root);

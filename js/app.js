@@ -1,10 +1,10 @@
-import { renderHome, paintValley, refreshHome } from './views/home.js?v=202612212046';
-import { renderBudget } from './views/budget.js?v=202612212046';
-import { renderCuisine } from './views/cuisine.js?v=202612212046';
-import { applyAmbiance } from './ambiance.js?v=202612212046';
-import { connect, isConfigured, isConnected, wasConnected, onAuthChange } from './google.js?v=202612212046';
-import { pull, startAutoSave, onSyncStatus } from './drive.js?v=202612212046';
-import { subscribe } from './store.js?v=202612212046';
+import { renderHome, paintValley, refreshHome } from './views/home.js?v=202612212111';
+import { renderBudget } from './views/budget.js?v=202612212111';
+import { renderCuisine } from './views/cuisine.js?v=202612212111';
+import { applyAmbiance } from './ambiance.js?v=202612212111';
+import { connect, isConfigured, isConnected, wasConnected, onAuthChange } from './google.js?v=202612212111';
+import { pull, startAutoSave, onSyncStatus } from './drive.js?v=202612212111';
+import { subscribe } from './store.js?v=202612212111';
 
 const ROUTES = { accueil: renderHome, budget: renderBudget, cuisine: renderCuisine };
 const currentRoute = () => location.hash.replace('#/', '') || 'accueil';
@@ -61,7 +61,7 @@ startAutoSave();
 // Données remplacées par une version plus récente du Drive : on redessine
 subscribe((_, { replaced } = {}) => { if (replaced) { applyAmbiance(); route(); } });
 
-window.addEventListener('hashchange', route);
+window.addEventListener('hashchange', () => { route(); scrollTo(0, 0); });
 route();
 if (isConnected()) pull();
 
