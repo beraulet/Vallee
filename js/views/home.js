@@ -1,11 +1,11 @@
-import { renderValley, seasonOf } from '../valley.js?v=202612211627';
-import { get, day, update, updateDay, todayKey } from '../store.js?v=202612211627';
-import { applyAmbiance } from '../ambiance.js?v=202612211627';
-import { isConnected, connect } from '../google.js?v=202612211627';
-import { HEALTH_SCOPES } from '../config.js?v=202612211627';
-import { todayEvents, quickAdd } from '../calendar.js?v=202612211627';
-import { openTasks, completeTask, addTask } from '../tasks.js?v=202612211627';
-import { healthReady, syncHealth } from '../health.js?v=202612211627';
+import { renderValley, seasonOf } from '../valley.js?v=202612211630';
+import { get, day, update, updateDay, todayKey } from '../store.js?v=202612211630';
+import { applyAmbiance } from '../ambiance.js?v=202612211630';
+import { isConnected, connect } from '../google.js?v=202612211630';
+import { HEALTH_SCOPES } from '../config.js?v=202612211630';
+import { todayEvents, quickAdd } from '../calendar.js?v=202612211630';
+import { openTasks, completeTask, addTask } from '../tasks.js?v=202612211630';
+import { healthReady, syncHealth } from '../health.js?v=202612211630';
 
 const SEASON_LABEL = { hiver: 'Hiver', printemps: 'Printemps', ete: 'Été', automne: 'Automne' };
 const STEP_GOAL = 8000;
@@ -206,6 +206,7 @@ async function loadHealth() {
     : (r.sleepError === 403 || r.stepsError === 403)
       ? "Google Health refuse l'accès. Vérifie que l'API Google Health est activée dans ton projet Google Cloud."
       : 'Données de la montre indisponibles pour le moment.';
+  if (!r.ok && r.detail) cache.healthError += ` (Google : ${r.detail})`;
   applyAmbiance();
   paint('sleep', 'steps');
 }

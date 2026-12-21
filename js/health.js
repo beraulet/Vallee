@@ -1,7 +1,7 @@
 // Google Health (Pixel Watch) : pas du jour et sommeil de la nuit.
-import { api, hasScopes } from './google.js?v=202612211627';
-import { HEALTH_SCOPES } from './config.js?v=202612211627';
-import { updateDay, todayKey } from './store.js?v=202612211627';
+import { api, hasScopes } from './google.js?v=202612211630';
+import { HEALTH_SCOPES } from './config.js?v=202612211630';
+import { updateDay, todayKey } from './store.js?v=202612211630';
 
 const BASE = 'https://health.googleapis.com/v4/users/me';
 const civil = (d) => ({
@@ -36,6 +36,12 @@ async function lastNight(today) {
   return { minutes: Number(best.summary.minutesAsleep), deep: stages.DEEP, rem: stages.REM };
 }
 
+// Message renvoyé par Google, pour comprendre un refus
+function detail(e) {
+  try { const j = JSON.parse(e.body); return [j.error?.status, j.error?.message].filter(Boolean).join(' : '); }
+  catch { return e.body ? String(e.body).slice(0, 200) : String(e.message || e); }
+}
+
 const toKey = (d) => `${d.year}-${String(d.month).padStart(2, '0')}-${String(d.day).padStart(2, '0')}`;
 
 export async function syncHealth() {
@@ -45,13 +51,13 @@ export async function syncHealth() {
   try {
     const s = await steps(today);
     if (s != null) updateDay((d) => { d.steps = s; }, todayKey(today), { silent: true });
-  } catch (e) { out.ok = false; out.stepsError = e.status || e.message; }
+  } catch (e) { out.ok = false; out.stepsError = e.status || e.message; out.detail = detail(e); }
   try {
     const n = await lastNight(today);
     if (n) updateDay((d) => {
       // On ne remplace pas une saisie manuelle
       if (!d.sleepManual) { d.sleepMin = n.minutes; d.sleepDeep = n.deep; d.sleepRem = n.rem; }
     }, todayKey(today), { silent: true });
-  } catch (e) { out.ok = false; out.sleepError = e.status || e.message; }
+  } catch (e) { out.ok = false; out.sleepError = e.status || e.message; out.detail ||= detail(e); }
   return out;
 }
