@@ -61,7 +61,7 @@ startAutoSave();
 // Données remplacées par une version plus récente du Drive : on redessine
 subscribe((_, { replaced } = {}) => { if (replaced) { applyAmbiance(); route(); } });
 
-window.addEventListener('hashchange', route);
+window.addEventListener('hashchange', () => { route(); scrollTo(0, 0); });
 route();
 if (isConnected()) pull();
 
