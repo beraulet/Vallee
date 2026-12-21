@@ -1,10 +1,10 @@
-import { jarSvg } from '../jar.js?v=202612211823';
-import { isConnected } from '../google.js?v=202612211823';
-import { get, update, todayKey } from '../store.js?v=202612211823';
+import { jarHtml } from '../jar.js?v=202612212046';
+import { isConnected } from '../google.js?v=202612212046';
+import { get, update, todayKey } from '../store.js?v=202612212046';
 import {
   loadBudget, addExpense, removeExpense, addIncome, removeIncome, addRecurring, removeRecurring,
   setSalary, setTarget, spreadsheetUrl, monthOf,
-} from '../budget-sheet.js?v=202612211823';
+} from '../budget-sheet.js?v=202612212046';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const eur = (n, d = 0) => (Number(n) || 0).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: d, maximumFractionDigits: d });
@@ -57,7 +57,7 @@ function statTiles(m) {
         <p class="tile-big">${eur(m.reste)}</p>
         <p class="tile-sub">${m.rate != null ? `${Math.max(0, Math.round(m.rate * 100))} % des revenus encore dans le bocal` : 'Renseigne ton salaire pour le calculer'}</p>
       </div>
-      ${jarSvg(m.rate, { label: m.rate != null ? `Bocal rempli à ${Math.max(0, Math.round(m.rate * 100))} %` : 'Bocal vide' })}
+      ${jarHtml(m.rate, { label: m.rate != null ? `Bocal rempli à ${Math.max(0, Math.round(m.rate * 100))} %` : 'Bocal vide' })}
     </article>
     <article class="tile" data-tint="sage" data-half style="--w:4; --h:2; --w-md:3">
       <div class="tile-head"><h2 class="tile-title">Dépensé</h2><span class="tile-meta">${m.exp.length} dépense${m.exp.length > 1 ? 's' : ''}</span></div>
@@ -222,7 +222,7 @@ function render() {
   if (!isConnected()) {
     root.innerHTML = `<div class="hero hero--small"></div><section class="bento"><article class="tile" style="--w:12; --h:2">
       <div class="tile-head"><h2 class="tile-title">Budget</h2></div>
-      <p class="tile-empty">Connecte-toi à Google (en haut à droite) : ton budget est rangé dans un Google Sheet de ton Drive.</p></article></section>`;
+      <div class="tile--jar"><div class="jar-text"><p class="tile-empty">Connecte-toi à Google (en haut à droite) : ton budget est rangé dans un Google Sheet de ton Drive.</p></div>${jarHtml(1)}</div></article></section>`;
     return;
   }
   if (!ui.data) {

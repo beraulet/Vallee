@@ -109,6 +109,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* DA livre de contes : titres serif, nuit lisible */
 .brand-greeting { font-weight: 700; font-size: clamp(1.5rem, 2.8vw, 2rem); }
 .month-title { font-weight: 700; }
+/* Halo parchemin : la date et le bonjour restent lisibles devant un nuage */
+.brand-greeting, .brand-date { text-shadow: 0 0 6px var(--paper-0), 0 0 14px var(--paper-0), 0 0 22px var(--paper-0); }
+.brand-date { color: var(--text-soft); }
 [data-moment="nuit"] .brand-greeting,
 [data-moment="nuit"] .brand-date,
 [data-moment="nuit"] .month-title { color: #f3ead6; text-shadow: 0 1px 8px rgba(20, 24, 36, .45); }
@@ -117,40 +120,58 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .toast { font-family: var(--font-body); }
 
 /* ---------- Scène peinte + animations ---------- */
-.painted { position: absolute; inset: 0; overflow: hidden; background: var(--paper-1); }
-.painted-frame { position: absolute; left: 50%; top: 0; transform: translateX(-50%); width: max(100%, calc(100vh * 1.5)); }
-@media (max-aspect-ratio: 9/10) { .painted-frame { width: max(100%, calc(100vh * .6667)); } }
-.painted-img { display: block; width: 100%; height: auto; filter: saturate(var(--scene-saturation)) brightness(var(--scene-brightness)); transition: filter var(--slow); }
-.painted-frame > span { position: absolute; pointer-events: none; }
+/* Le cadre garde les proportions de l'image : tous les repères (en %) restent calés dessus. */
+.painted { --ratio: 1.7778; --shift: 5vh; --anchor: 50%; position: absolute; inset: 0; overflow: hidden; background: #8f9668; }
+.painted--mobile { --ratio: .5625; --shift: 12vh; --anchor: 22%; }
+.painted-frame {
+  position: absolute; top: calc(-1 * var(--shift)); left: var(--anchor); transform: translateX(calc(-1 * var(--anchor)));
+  width: max(100%, calc((100lvh + var(--shift)) * var(--ratio))); aspect-ratio: var(--ratio);
+}
+.painted-img { display: block; width: 100%; height: 100%; filter: saturate(var(--scene-saturation)) brightness(var(--scene-brightness)); transition: filter var(--slow); }
+.painted-frame > div { position: absolute; inset: 0; }
+.painted-frame > span { position: absolute; }
 
-/* Lumière selon l'heure, posée sur l'illustration */
-.painted-light { position: absolute; inset: 0; pointer-events: none; transition: background 2s, opacity 2s; mix-blend-mode: multiply; }
+/* Lumière selon l'heure, posée sous les lueurs */
+.painted-light { mix-blend-mode: multiply; }
 .painted[data-moment="matin"] .painted-light { background: linear-gradient(180deg, rgba(240, 196, 140, .28), rgba(240, 210, 170, .08) 60%); mix-blend-mode: soft-light; }
-.painted[data-moment="jour"] .painted-light { background: transparent; }
-.painted[data-moment="soir"] .painted-light { background: linear-gradient(180deg, rgba(214, 140, 80, .38), rgba(180, 110, 80, .18)); }
-.painted[data-moment="nuit"] .painted-light { background: linear-gradient(180deg, rgba(40, 52, 80, .72), rgba(52, 60, 84, .55)); }
-[data-ambiance="brume"] .painted-light { box-shadow: inset 0 0 0 100vmax rgba(245, 236, 222, .28); }
+.painted[data-moment="soir"] .painted-light { background: linear-gradient(180deg, rgba(214, 140, 80, .42), rgba(180, 110, 80, .28)); }
+.painted[data-moment="nuit"] .painted-light { background: linear-gradient(180deg, rgba(40, 52, 88, .8), rgba(52, 62, 92, .68)); }
+[data-ambiance="brume"] .painted::after { content: ""; position: absolute; inset: 0; background: rgba(245, 236, 222, .28); }
+[data-ambiance="brume"] .painted[data-moment="nuit"]::after { background: rgba(200, 200, 210, .14); }
 
-/* Nuages qui dérivent */
-.clouds { position: absolute; inset: 0 0 45% 0; background: url('../assets/scene/nuages.png') repeat-x 0 0 / auto 100%; opacity: .9; animation: clouds 240s linear infinite; pointer-events: none; }
-[data-moment="nuit"] .clouds { opacity: .35; }
-@keyframes clouds { to { background-position: -1536px 0; } }
+/* Nuages : ils passent derrière les arbres et le toit grâce au masque du ciel */
+.sky, .river { -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
+.sky-band { position: absolute; inset: 11% 0 71%; }
+.painted--mobile .sky-band { inset: 16% 0 66%; }
+.cloud { position: absolute; left: 0; width: 100%; animation: cloud-drift 300s linear infinite; }
+.cloud img { display: block; height: auto; opacity: .8; }
+[data-moment="nuit"] .cloud img { opacity: .5; }
+@keyframes cloud-drift { from { transform: translateX(-35%); } to { transform: translateX(105%); } }
+
+/* Reflets sur l'eau, limités à la rivière par son masque */
+.river { overflow: hidden; }
+.river span { position: absolute; inset: 0 -10%; background: repeating-linear-gradient(97deg, transparent 0 1.1%, rgba(255, 252, 238, .75) 1.5%, transparent 1.9% 2.6%); animation: shimmer 9s ease-in-out infinite alternate; }
+[data-moment="nuit"] .river span { opacity: .55; }
+@keyframes shimmer { from { transform: translateX(-3%); opacity: .35; } 50% { opacity: .8; } to { transform: translateX(3%); opacity: .4; } }
 
 /* Fumée de cheminée */
-.smoke { width: 18px; height: 18px; margin: -9px; border-radius: 50%; background: radial-gradient(circle, rgba(236, 228, 214, .75), rgba(236, 228, 214, 0) 70%); animation: smoke 8s ease-out infinite; opacity: 0; }
-@keyframes smoke { 0% { opacity: 0; transform: translate(0, 0) scale(.6); } 15% { opacity: .8; } 100% { opacity: 0; transform: translate(26px, -90px) scale(2.6); } }
+.smoke { width: 1.5%; aspect-ratio: 1; margin: -.75% 0 0 -.75%; border-radius: 50%; background: radial-gradient(circle, rgba(250, 244, 232, .85), rgba(240, 232, 218, 0) 70%); animation: smoke 8s ease-out infinite; opacity: 0; }
+.painted--mobile .smoke { width: 3%; margin: -1.5% 0 0 -1.5%; }
+[data-moment="nuit"] .smoke { filter: brightness(.7); }
+@keyframes smoke { 0% { opacity: 0; transform: translate(0, 0) scale(.6); } 15% { opacity: .9; } 100% { opacity: 0; transform: translate(110%, -420%) scale(3); } }
 
-/* Lanternes : allumées le soir et la nuit */
-.lantern-glow { width: 90px; height: 90px; margin: -45px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 200, 110, .85), rgba(255, 180, 90, .25) 35%, transparent 70%); mix-blend-mode: screen; opacity: 0; transition: opacity 2s; z-index: 2; }
-.painted[data-moment="soir"] .lantern-glow, .painted[data-moment="nuit"] .lantern-glow { opacity: 1; animation: flicker 3.2s ease-in-out infinite; }
-@keyframes flicker { 50% { opacity: .78; transform: scale(.94); } }
+/* Fenêtres et lanternes : allumées le soir et la nuit */
+.window-glow { translate: -50% -50%; background: #ffc765; mix-blend-mode: overlay; box-shadow: 0 0 14px 5px rgba(255, 190, 95, .55); border-radius: 2px; }
+[data-moment="nuit"] .window-glow { mix-blend-mode: hard-light; opacity: .62; }
+.lantern-glow { width: 6.5%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(circle, rgba(255, 214, 130, .95), rgba(255, 180, 90, .3) 30%, transparent 68%); mix-blend-mode: screen; animation: flicker 3.2s ease-in-out infinite; }
+.painted--mobile .lantern-glow { width: 11%; }
+@keyframes flicker { 50% { opacity: .75; transform: scale(.94); } }
 
 /* Lucioles */
-.firefly { width: 5px; height: 5px; border-radius: 50%; background: #ffe7a3; box-shadow: 0 0 10px 3px rgba(255, 220, 130, .7); z-index: 2; animation: firefly 7s ease-in-out infinite; opacity: 0; }
+.firefly { width: 5px; height: 5px; border-radius: 50%; background: #ffe7a3; box-shadow: 0 0 10px 3px rgba(255, 220, 130, .7); animation: firefly 7s ease-in-out infinite; opacity: 0; }
 @keyframes firefly { 0%, 100% { opacity: 0; transform: translate(0, 0); } 30% { opacity: 1; } 50% { transform: translate(18px, -14px); } 70% { opacity: .8; transform: translate(-10px, -24px); } }
 
-/* Reflets sur l'eau */
-.water-shimmer { background: repeating-linear-gradient(100deg, transparent 0 18px, rgba(255, 250, 230, .35) 20px, transparent 24px 46px); mask-image: radial-gradient(ellipse at center, #000 30%, transparent 75%); animation: shimmer 6s linear infinite; mix-blend-mode: screen; opacity: .6; }
-@keyframes shimmer { to { background-position: 92px 0; } }
-
-@media (prefers-reduced-motion: reduce) { .clouds, .smoke, .firefly, .water-shimmer, .lantern-glow { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) {
+  .smoke, .firefly, .river span, .lantern-glow { animation: none !important; }
+  .cloud { animation-play-state: paused; }
+}

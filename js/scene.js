@@ -1,56 +1,80 @@
-// Scène peinte (images fournies) + animations douces. Tant que les images ne sont pas là,
-// l'app garde la vallée dessinée en code (valley.js).
-
-// Passe à true chaque image ajoutée dans assets/
+// Scène peinte (images dans assets/) + animations douces calées sur l'illustration.
+// Si une image manque, passer son drapeau à false : la vallée dessinée en code (valley.js) reprend la main.
 export const ASSETS = {
-  paysage: false,        // assets/scene/paysage.png
-  paysageMobile: false,  // assets/scene/paysage-mobile.png
-  nuages: false,         // assets/scene/nuages.png
-  vignettes: { sommeil: false, habitudes: false, pas: false, agenda: false, taches: false, budget: false, cuisine: false },
+  paysage: true,
+  paysageMobile: true,
+  nuages: true,
+  vignettes: { sommeil: true, habitudes: true, pas: true, agenda: true, taches: true, cuisine: true },
 };
 
-// Repères dans l'image (en % de la largeur / hauteur), à ajuster une fois les images reçues
-export const SPOTS = {
-  desktop: { chimney: [22, 14], lanterns: [[26, 30], [29, 30]], river: [[55, 38, 45, 10]] },
-  mobile:  { chimney: [30, 10], lanterns: [[36, 22]], river: [[40, 28, 60, 8]] },
+// Repères dans l'image, en % de sa largeur / hauteur. Fenêtres : [x, y, largeur, hauteur] depuis le centre.
+const SPOTS = {
+  desktop: {
+    chimney: [24.4, 18],
+    lanterns: [[22.4, 38.6], [26, 38.2]],
+    windows: [[20.35, 39.4, 1.2, 4], [27.2, 38.3, 0.85, 3.1], [13.4, 29.8, 1, 2.5]],
+  },
+  mobile: {
+    chimney: [26, 28.3],
+    lanterns: [[23.6, 37.3], [27.8, 37.1]],
+    windows: [[21.2, 37.8, 1.2, 1.5], [29.1, 37.2, 0.8, 1.35], [13.7, 33.5, 1, 1.2]],
+  },
 };
+
+// Nuages : image, hauteur (% du ciel), largeur (% de l'image), durée d'une traversée, avance de départ (s)
+const CLOUDS = [
+  [4, 8, 17, 300, 100], [1, 38, 9, 380, 60], [5, 22, 14, 330, 255], [2, 4, 10, 420, 200], [3, 46, 12, 350, 320],
+];
+const FIREFLIES = 18;
 
 export const hasPainted = () => ASSETS.paysage;
+export const isMobileScene = (aspect) => aspect < 0.9 && ASSETS.paysageMobile;
 
 export function renderPainted({ moment, aspect }) {
-  const mobile = aspect < 0.9 && ASSETS.paysageMobile;
-  const src = mobile ? 'assets/scene/paysage-mobile.png' : 'assets/scene/paysage.png';
+  const mobile = isMobileScene(aspect);
+  const base = `assets/scene/${mobile ? 'paysage-mobile' : 'paysage'}`;
   const spots = SPOTS[mobile ? 'mobile' : 'desktop'];
-  const night = moment === 'nuit' || moment === 'soir';
+  const evening = moment === 'nuit' || moment === 'soir';
+  const at = (x, y) => `left:${x}%; top:${y}%`;
+  const mask = (name) => `-webkit-mask-image:url('${base}-${name}.webp'); mask-image:url('${base}-${name}.webp')`;
 
+  const clouds = !ASSETS.nuages ? '' : CLOUDS.map(([n, y, w, dur, lead]) =>
+    `<span class="cloud" style="top:${y}%; animation-duration:${dur}s; animation-delay:-${lead}s"><img src="assets/scene/nuage-${n}.webp" alt="" style="width:${mobile ? w * 2 : w}%"></span>`).join('');
   const smoke = Array.from({ length: 5 }, (_, i) =>
-    `<span class="smoke" style="left:${spots.chimney[0]}%; top:${spots.chimney[1]}%; animation-delay:${i * 1.6}s"></span>`).join('');
-  const lanterns = spots.lanterns.map(([x, y]) => `<span class="lantern-glow" style="left:${x}%; top:${y}%"></span>`).join('');
-  const fireflies = night
-    ? Array.from({ length: 16 }, (_, i) => `<span class="firefly" style="left:${8 + ((i * 37) % 84)}%; top:${30 + ((i * 23) % 40)}%; animation-delay:${(i * 0.7) % 6}s; animation-duration:${6 + (i % 5)}s"></span>`).join('')
-    : '';
-  const shimmer = spots.river.map(([x, y, w, h]) => `<span class="water-shimmer" style="left:${x}%; top:${y}%; width:${w}%; height:${h}%"></span>`).join('');
+    `<span class="smoke" style="${at(...spots.chimney)}; animation-delay:${i * 1.6}s"></span>`).join('');
+  const lights = !evening ? '' : [
+    ...spots.windows.map(([x, y, w, h]) => `<span class="window-glow" style="${at(x, y)}; width:${w}%; height:${h}%"></span>`),
+    ...spots.lanterns.map(([x, y], i) => `<span class="lantern-glow" style="${at(x, y)}; animation-delay:-${i * 1.3}s"></span>`),
+  ].join('');
+  const fireflies = !evening ? '' : Array.from({ length: FIREFLIES }, (_, i) =>
+    `<span class="firefly" style="${at(8 + ((i * 37) % 84), 36 + ((i * 23) % (mobile ? 22 : 30)))}; animation-delay:${(i * 0.7) % 6}s; animation-duration:${6 + (i % 5)}s"></span>`).join('');
 
   return `
-    <div class="painted" data-moment="${moment}">
-      <div class="painted-frame" style="--img: url('${src}'); aspect-ratio: ${mobile ? '2 / 3' : '3 / 2'}">
-        <img class="painted-img" src="${src}" alt="" decoding="async">
-        ${shimmer}
+    <div class="painted ${mobile ? 'painted--mobile' : ''}" data-moment="${moment}">
+      <div class="painted-frame">
+        <img class="painted-img" src="${base}.webp" alt="" decoding="async">
+        <div class="river" style="${mask('riviere')}"><span></span></div>
+        <div class="sky" style="${mask('ciel')}"><div class="sky-band">${clouds}</div></div>
+        <div class="painted-light"></div>
         ${smoke}
-        ${lanterns}
+        ${lights}
         ${fireflies}
       </div>
-      ${ASSETS.nuages ? '<div class="clouds"></div>' : ''}
-      <div class="painted-light"></div>
     </div>`;
 }
 
-// Vignette d'une tuile (style inline), ou rien si l'image n'existe pas encore
+// Le soir, plus il y a d'habitudes faites, plus les lucioles sortent (0 à 1).
+export function lightFireflies(root, growth) {
+  const n = 4 + Math.round((FIREFLIES - 4) * growth);
+  root.querySelectorAll('.firefly').forEach((el, i) => { el.hidden = i >= n; });
+}
+
+// Vignette d'une tuile (attribut), ou rien si l'image n'existe pas
 export const vignette = (name) => (ASSETS.vignettes[name] ? `data-vignette="${name}"` : '');
 
-// Les URL des vignettes sont posées en JS pour être relatives à la page (et non à la feuille CSS)
+// URL absolue : dans une variable CSS, un chemin relatif serait cherché à côté de la feuille de style
 export function applyVignettes(root) {
   root.querySelectorAll('[data-vignette]').forEach((el) => {
-    el.style.setProperty('--vignette', `url("assets/vignettes/${el.dataset.vignette}.png")`);
+    el.style.setProperty('--vignette', `url("${new URL(`assets/vignettes/${el.dataset.vignette}.webp`, document.baseURI)}")`);
   });
 }
