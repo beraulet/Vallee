@@ -167,3 +167,17 @@ select.field { appearance: none; background-image: linear-gradient(45deg, transp
   .tile[data-half] .tile-head .tile-meta { display: none; }
 }
 .sheet-link { margin-left: auto; text-decoration: none; color: var(--text-soft); }
+
+.salary-line { display: flex; align-items: baseline; gap: 10px; padding: 8px 10px; border-radius: 12px; background: var(--surface-solid); border: 1px solid var(--surface-line); transition: background .6s var(--ease); }
+.salary-line strong { font-family: var(--font-display); font-size: 1.15rem; margin-right: auto; }
+.salary-line.flash { background: color-mix(in oklab, var(--sage) 35%, var(--surface-solid)); }
+
+.toast {
+  position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom)); z-index: 60;
+  transform: translate(-50%, 16px); opacity: 0; pointer-events: none;
+  background: var(--ink-1); color: var(--paper-0); padding: 10px 18px; border-radius: 99px;
+  font-size: .9rem; font-weight: 600; box-shadow: var(--shadow-lift);
+  transition: opacity .3s var(--ease), transform .3s var(--ease);
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast::before { content: "✓  "; color: var(--sage); }

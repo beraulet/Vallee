@@ -1,9 +1,9 @@
-import { isConnected } from '../google.js?v=202612211700';
-import { get, update, todayKey } from '../store.js?v=202612211700';
+import { isConnected } from '../google.js?v=202612211714';
+import { get, update, todayKey } from '../store.js?v=202612211714';
 import {
   loadBudget, addExpense, removeExpense, addIncome, removeIncome, addRecurring, removeRecurring,
   setSalary, setTarget, spreadsheetUrl, monthOf,
-} from '../budget-sheet.js?v=202612211700';
+} from '../budget-sheet.js?v=202612211714';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const eur = (n, d = 0) => (Number(n) || 0).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: d, maximumFractionDigits: d });
@@ -13,7 +13,7 @@ const shiftMonth = (m, k) => { const d = new Date(`${m}-01T12:00:00`); d.setMont
 const dayLabel = (k) => new Date(`${k}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
 
 // État de la vue
-const ui = { month: todayKey().slice(0, 7), data: null, error: null, busy: false, editTargets: false, notice: null, showAllJournal: false };
+const ui = { editSalary: false, month: todayKey().slice(0, 7), data: null, error: null, busy: false, editTargets: false, notice: null, showAllJournal: false };
 let root = null;
 
 /* ---------- Calculs ---------- */
@@ -33,15 +33,15 @@ export function computeMonth(data, month) {
   return { exp, inc, salary, aides, revenus, spent, budget, cats, reste: revenus - spent, rate: revenus ? (revenus - spent) / revenus : null };
 }
 
-// Récurrentes du mois dont le jour est passé et pas encore confirmées / ignorées
+// Récurrentes du mois pas encore confirmées / ignorées (proposées dès le début du mois)
 function dueRecurring(data, month) {
   const today = todayKey();
+  if (month > today.slice(0, 7)) return [];
   const skips = get().budgetSkips || {};
-  return data.recurring.filter((r) => {
-    const key = `rec:${r.label}:${month}`;
-    const dueDate = `${month}-${String(r.day).padStart(2, '0')}`;
-    return dueDate <= today && !skips[key] && !data.expenses.some((e) => e.origin === key);
-  }).map((r) => ({ ...r, key: `rec:${r.label}:${month}`, date: `${month}-${String(r.day).padStart(2, '0')}` }));
+  const date = month === today.slice(0, 7) ? today : `${month}-01`;
+  return data.recurring
+    .map((r) => ({ ...r, key: `rec:${r.label}:${month}`, date }))
+    .filter((r) => !skips[r.key] && !data.expenses.some((e) => e.origin === r.key));
 }
 
 /* ---------- Rendu ---------- */
@@ -96,9 +96,9 @@ function dueTile(data) {
   if (!due.length) return '';
   return `
     <article class="tile" data-tint="honey" style="--w:7; --h:2; --w-md:6">
-      <div class="tile-head"><h2 class="tile-title">À confirmer ce mois-ci</h2><span class="tile-meta">dépenses récurrentes</span></div>
+      <div class="tile-head"><h2 class="tile-title">À confirmer ce mois-ci</h2><span class="tile-meta">dépenses fixes</span></div>
       <ul class="list">${due.map((r) => `
-        <li><span class="ellipsis">${esc(r.label)} <span class="tile-meta">· ${esc(r.category)} · le ${r.day}</span></span>
+        <li><span class="ellipsis">${esc(r.label)} <span class="tile-meta">· ${esc(r.category)}</span></span>
           <strong>${eur2(r.amount)}</strong>
           <button class="btn-soft btn-small" data-confirm-rec="${esc(r.key)}">Confirmer</button>
           <button class="icon-btn" data-skip-rec="${esc(r.key)}" aria-label="Ignorer ${esc(r.label)} ce mois-ci" title="Ignorer ce mois-ci">✕</button></li>`).join('')}
@@ -159,11 +159,17 @@ function incomesTile(m) {
   return `
     <article class="tile" data-tint="honey" style="--w:6; --h:3; --w-md:6">
       <div class="tile-head"><h2 class="tile-title">Revenus du mois</h2></div>
+      ${ui.editSalary || !m.salary ? `
       <form class="row-form" data-form="salary">
-        <label class="tile-sub" style="flex:none">Salaire mensuel</label>
-        <input name="salary" class="field" inputmode="decimal" value="${m.salary || ''}" placeholder="0" aria-label="Salaire mensuel">
-        <button class="btn-soft" type="submit">OK</button>
-      </form>
+        <input name="salary" class="field" inputmode="decimal" value="${m.salary || ''}" placeholder="Salaire mensuel net" aria-label="Salaire mensuel" autofocus>
+        <button class="btn-soft btn-primary" type="submit">Enregistrer</button>
+        ${m.salary ? '<button class="btn-soft" type="button" data-action="cancel-salary">Annuler</button>' : ''}
+      </form>` : `
+      <div class="salary-line ${ui.flash === 'salary' ? 'flash' : ''}">
+        <span class="tile-sub">Salaire mensuel</span>
+        <strong>${eur2(m.salary)}</strong>
+        <button class="link-btn" data-action="edit-salary">Modifier</button>
+      </div>`}
       ${m.inc.length ? `<ul class="list">${m.inc.map((e) => `
         <li><span class="ellipsis">${esc(e.label)} <span class="tile-meta">· ${esc(dayLabel(e.date))}</span></span><strong>${eur2(e.amount)}</strong>
         <button class="icon-btn" data-del-income="${e.row}" aria-label="Supprimer ${esc(e.label)}">✕</button></li>`).join('')}</ul>` : ''}
@@ -179,16 +185,15 @@ function recurringTile(data) {
   const names = data.categories.map((c) => c.name);
   return `
     <article class="tile" data-tint="plum" style="--w:6; --h:3; --w-md:6">
-      <div class="tile-head"><h2 class="tile-title">Dépenses récurrentes</h2><span class="tile-meta">proposées chaque mois</span></div>
+      <div class="tile-head"><h2 class="tile-title">Dépenses fixes</h2><span class="tile-meta">proposées chaque mois</span></div>
       ${data.recurring.length ? `<ul class="list">${data.recurring.map((r) => `
-        <li><span class="ellipsis">${esc(r.label)} <span class="tile-meta">· le ${r.day} · ${esc(r.category)}</span></span><strong>${eur2(r.amount)}</strong>
+        <li><span class="ellipsis">${esc(r.label)} <span class="tile-meta">· ${esc(r.category)}</span></span><strong>${eur2(r.amount)}</strong>
         <button class="icon-btn" data-del-rec="${r.row}" aria-label="Supprimer ${esc(r.label)}">✕</button></li>`).join('')}</ul>`
         : '<p class="tile-sub">Loyer, box, mobile, prêt… Ajoute-les une fois, l\'app te les proposera chaque mois.</p>'}
       <form class="stack-form tile-foot" data-form="recurring">
         <div class="row-form">
           <input name="label" class="field" placeholder="Libellé" maxlength="60" required aria-label="Libellé">
           <input name="amount" class="field" inputmode="decimal" placeholder="€" required aria-label="Montant" style="max-width:80px">
-          <input name="day" class="field" type="number" min="1" max="28" placeholder="jour" required aria-label="Jour du mois" style="max-width:70px">
         </div>
         <div class="row-form">
           <select name="category" class="field" aria-label="Catégorie">${names.map((n) => `<option>${esc(n)}</option>`).join('')}</select>
@@ -208,7 +213,6 @@ function render() {
       ${ui.busy ? '<span class="tile-meta">mise à jour…</span>' : ''}
       ${spreadsheetUrl() ? `<a class="chip sheet-link" href="${esc(spreadsheetUrl())}" target="_blank" rel="noopener">Ouvrir le Google Sheet</a>` : ''}
     </div>
-    ${ui.notice ? `<p class="notice">${esc(ui.notice)}</p>` : ''}
     ${ui.error ? `<p class="tile-error">${esc(ui.error)}</p>` : ''}`;
 
   if (!isConnected()) {
@@ -252,9 +256,19 @@ async function refresh() {
 
 const parseAmount = (v) => parseFloat(String(v).replace(/\s/g, '').replace('€', '').replace(',', '.'));
 
+let toastTimer = null;
+function toast(msg) {
+  let t = document.getElementById('toast');
+  if (!t) { t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.classList.remove('show'); ui.flash = null; }, 2600);
+}
+
 async function run(action, notice) {
-  ui.busy = true; ui.notice = null; render();
-  try { await action(); ui.notice = notice || null; await refresh(); }
+  ui.busy = true; render();
+  try { await action(); await refresh(); if (notice) toast(notice); }
   catch (e) { ui.busy = false; ui.error = "L'enregistrement n'a pas abouti. Réessaie dans un instant."; console.warn(e); render(); }
 }
 
@@ -277,10 +291,12 @@ async function onClick(e) {
       } else render();
     } else { ui.editTargets = true; render(); }
   }
+  else if (b.dataset.action === 'edit-salary') { ui.editSalary = true; render(); root.querySelector('[name="salary"]')?.select(); }
+  else if (b.dataset.action === 'cancel-salary') { ui.editSalary = false; render(); }
   else if (b.dataset.action === 'toggle-journal') { ui.showAllJournal = !ui.showAllJournal; render(); }
   else if (b.dataset.delExpense) run(() => removeExpense(Number(b.dataset.delExpense)), 'Dépense supprimée.');
-  else if (b.dataset.delIncome) run(() => removeIncome(Number(b.dataset.delIncome)));
-  else if (b.dataset.delRec) run(() => removeRecurring(Number(b.dataset.delRec)));
+  else if (b.dataset.delIncome) run(() => removeIncome(Number(b.dataset.delIncome)), 'Revenu supprimé.');
+  else if (b.dataset.delRec) run(() => removeRecurring(Number(b.dataset.delRec)), 'Dépense fixe supprimée.');
   else if (b.dataset.confirmRec) {
     const r = dueRecurring(ui.data, ui.month).find((x) => x.key === b.dataset.confirmRec);
     if (r) run(() => addExpense({ date: r.date, label: r.label, category: r.category, amount: r.amount, origin: r.key }), `${r.label} ajouté.`);
@@ -306,14 +322,14 @@ async function onSubmit(e) {
     const amount = parseAmount(f.get('amount'));
     if (!(amount > 0)) return;
     const date = monthOf(todayKey()) === ui.month ? todayKey() : `${ui.month}-01`;
-    run(() => addIncome({ date, label: String(f.get('label')).trim(), amount }));
+    run(() => addIncome({ date, label: String(f.get('label')).trim(), amount }), `${String(f.get('label')).trim()} : ${eur2(amount)} ajouté aux revenus.`);
   } else if (kind === 'salary') {
     const amount = parseAmount(f.get('salary'));
-    if (amount >= 0) run(() => setSalary(amount), 'Salaire enregistré.');
+    if (amount >= 0) { ui.editSalary = false; ui.flash = 'salary'; run(() => setSalary(amount), `Salaire enregistré : ${eur2(amount)}`); }
   } else if (kind === 'recurring') {
     const amount = parseAmount(f.get('amount'));
     if (!(amount > 0)) return;
-    run(() => addRecurring({ label: String(f.get('label')).trim(), category: f.get('category'), amount, day: Number(f.get('day')) }));
+    run(() => addRecurring({ label: String(f.get('label')).trim(), category: f.get('category'), amount }), `${String(f.get('label')).trim()} ajoutée aux dépenses fixes.`);
   }
 }
 
@@ -322,7 +338,6 @@ export function renderBudget(el) {
   root = el.firstElementChild;
   root.addEventListener('click', onClick);
   root.addEventListener('submit', onSubmit);
-  ui.notice = null;
   render();
   refresh();
 }

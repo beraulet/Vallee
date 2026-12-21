@@ -1,7 +1,7 @@
 // Budget stocké dans un Google Sheet « Vallée – Budget » créé par l'app dans ton Drive.
 // Onglets : Dépenses, Revenus, Catégories, Récurrentes, Réglages.
-import { api } from './google.js?v=202612211700';
-import { get, update } from './store.js?v=202612211700';
+import { api } from './google.js?v=202612211714';
+import { get, update } from './store.js?v=202612211714';
 
 const SHEETS = 'https://sheets.googleapis.com/v4/spreadsheets';
 const TITLE = 'Vallée – Budget';
@@ -10,7 +10,7 @@ const TABS = {
   depenses:   { title: 'Dépenses',    head: ['Date', 'Libellé', 'Catégorie', 'Montant', 'Origine'] },
   revenus:    { title: 'Revenus',     head: ['Date', 'Libellé', 'Montant'] },
   categories: { title: 'Catégories',  head: ['Catégorie', 'Priorité', 'Objectif mensuel'] },
-  recurrentes:{ title: 'Récurrentes', head: ['Libellé', 'Catégorie', 'Montant', 'Jour du mois'] },
+  recurrentes:{ title: 'Récurrentes', head: ['Libellé', 'Catégorie', 'Montant'] },
   reglages:   { title: 'Réglages',    head: ['Clé', 'Valeur'] },
 };
 
@@ -104,7 +104,7 @@ export async function loadBudget() {
     })).filter((e) => e.date && e.amount),
     categories: cat.filter((row) => row[0]).map((row) => ({ name: String(row[0]), priority: num(row[1]) || 1, target: num(row[2]) })),
     recurring: rec.filter((row) => row[0]).map((row, i) => ({
-      row: i + 2, label: String(row[0]), category: String(row[1] ?? 'Autres'), amount: num(row[2]), day: Math.min(28, Math.max(1, num(row[3]) || 1)),
+      row: i + 2, label: String(row[0]), category: String(row[1] ?? 'Autres'), amount: num(row[2]),
     })),
     settings: Object.fromEntries(reg.filter((row) => row[0]).map((row) => [String(row[0]), row[1]])),
   };
@@ -144,7 +144,7 @@ export const addExpense = ({ date, label, category, amount, origin = '' }) =>
 export const addIncome = ({ date, label, amount }) => append('revenus', [[date, label, Number(amount)]]);
 export const removeExpense = (row) => deleteRow('depenses', row);
 export const removeIncome = (row) => deleteRow('revenus', row);
-export const addRecurring = ({ label, category, amount, day }) => append('recurrentes', [[label, category, Number(amount), Number(day)]]);
+export const addRecurring = ({ label, category, amount }) => append('recurrentes', [[label, category, Number(amount)]]);
 export const removeRecurring = (row) => deleteRow('recurrentes', row);
 
 export async function setSalary(amount) {

@@ -1,12 +1,12 @@
-import { renderValley, seasonOf } from '../valley.js?v=202612211700';
-import { get, day, update, updateDay, todayKey } from '../store.js?v=202612211700';
-import { applyAmbiance } from '../ambiance.js?v=202612211700';
-import { isConnected, connectHealth } from '../google.js?v=202612211700';
-import { HEALTH_SCOPES } from '../config.js?v=202612211700';
-import { todayEvents, quickAdd } from '../calendar.js?v=202612211700';
-import { openTasks, completeTask, addTask } from '../tasks.js?v=202612211700';
-import { monthSummary } from './budget.js?v=202612211700';
-import { healthReady, healthExpired, syncHealth } from '../health.js?v=202612211700';
+import { renderValley, seasonOf } from '../valley.js?v=202612211714';
+import { get, day, update, updateDay, todayKey } from '../store.js?v=202612211714';
+import { applyAmbiance } from '../ambiance.js?v=202612211714';
+import { isConnected, connectHealth } from '../google.js?v=202612211714';
+import { HEALTH_SCOPES } from '../config.js?v=202612211714';
+import { todayEvents, quickAdd } from '../calendar.js?v=202612211714';
+import { openTasks, completeTask, addTask } from '../tasks.js?v=202612211714';
+import { monthSummary } from './budget.js?v=202612211714';
+import { healthReady, healthExpired, syncHealth } from '../health.js?v=202612211714';
 
 const SEASON_LABEL = { hiver: 'Hiver', printemps: 'Printemps', ete: 'Été', automne: 'Automne' };
 const STEP_GOAL = 8000;
