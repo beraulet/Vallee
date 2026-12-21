@@ -1,11 +1,12 @@
-import { renderValley, seasonOf } from '../valley.js?v=202612211633';
-import { get, day, update, updateDay, todayKey } from '../store.js?v=202612211633';
-import { applyAmbiance } from '../ambiance.js?v=202612211633';
-import { isConnected, connectHealth } from '../google.js?v=202612211633';
-import { HEALTH_SCOPES } from '../config.js?v=202612211633';
-import { todayEvents, quickAdd } from '../calendar.js?v=202612211633';
-import { openTasks, completeTask, addTask } from '../tasks.js?v=202612211633';
-import { healthReady, healthExpired, syncHealth } from '../health.js?v=202612211633';
+import { renderValley, seasonOf } from '../valley.js?v=202612211659';
+import { get, day, update, updateDay, todayKey } from '../store.js?v=202612211659';
+import { applyAmbiance } from '../ambiance.js?v=202612211659';
+import { isConnected, connectHealth } from '../google.js?v=202612211659';
+import { HEALTH_SCOPES } from '../config.js?v=202612211659';
+import { todayEvents, quickAdd } from '../calendar.js?v=202612211659';
+import { openTasks, completeTask, addTask } from '../tasks.js?v=202612211659';
+import { monthSummary } from './budget.js?v=202612211659';
+import { healthReady, healthExpired, syncHealth } from '../health.js?v=202612211659';
 
 const SEASON_LABEL = { hiver: 'Hiver', printemps: 'Printemps', ete: 'Été', automne: 'Automne' };
 const STEP_GOAL = 8000;
@@ -168,7 +169,23 @@ function tasksHtml() {
       <button class="btn-soft" type="submit">Ajouter</button></form>` : ''}`;
 }
 
-const TILES = { hero: heroHtml, sleep: sleepHtml, habits: habitsHtml, steps: stepsHtml, agenda: agendaHtml, tasks: tasksHtml };
+function budgetHtml() {
+  const m = cache.budget;
+  const eur = (n) => (Number(n) || 0).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+  let body;
+  if (!isConnected()) body = needsGoogle('ton budget');
+  else if (!m) body = '<p class="tile-empty">Chargement…</p>';
+  else {
+    const pct = m.budget ? Math.min(100, (m.spent / m.budget) * 100) : 0;
+    body = `
+      <p class="tile-big">${eur(m.reste)}</p>
+      <p class="tile-sub">reste à vivre · ${eur(m.spent)} dépensés${m.budget ? ` sur ${eur(m.budget)}` : ''}</p>
+      <div class="tile-foot"><div class="gauge ${m.budget && m.spent > m.budget ? 'over' : ''}"><span style="--v:${pct}%"></span></div></div>`;
+  }
+  return `<div class="tile-head"><h2 class="tile-title">Budget du mois</h2><a class="tile-meta" href="#/budget">ouvrir</a></div>${body}`;
+}
+
+const TILES = { budget: budgetHtml, hero: heroHtml, sleep: sleepHtml, habits: habitsHtml, steps: stepsHtml, agenda: agendaHtml, tasks: tasksHtml };
 
 function paint(...names) {
   if (!root || !root.isConnected) return;
@@ -211,8 +228,14 @@ async function loadHealth() {
   paint('sleep', 'steps');
 }
 
+async function loadBudgetSummary() {
+  if (!isConnected()) return;
+  try { cache.budget = await monthSummary(); } catch (e) { console.warn(e); }
+  paint('budget');
+}
+
 export function refreshHome() {
-  loadEvents(); loadTasks(); loadHealth();
+  loadEvents(); loadTasks(); loadHealth(); loadBudgetSummary();
 }
 
 /* ---------- Rendu + interactions ---------- */
@@ -227,10 +250,7 @@ export function renderHome(el) {
     <article class="tile" data-tint="sage" data-tile="steps" style="--w:3; --h:2; --w-md:6"></article>
     <article class="tile" data-tint="jade" data-tile="agenda" style="--w:6; --h:3; --w-md:6"></article>
     <article class="tile" data-tint="blossom" data-tile="tasks" style="--w:6; --h:3; --w-md:6"></article>
-    <article class="tile" data-tint="persimmon" data-secondary style="--w:6; --h:2; --w-md:3">
-      <div class="tile-head"><h2 class="tile-title">Budget du mois</h2><a class="tile-meta" href="#/budget">ouvrir</a></div>
-      <p class="tile-empty">Reste à vivre, dépenses et écarts (étape 3).</p>
-    </article>
+    <article class="tile" data-tint="persimmon" data-secondary data-tile="budget" style="--w:6; --h:2; --w-md:3"></article>
     <article class="tile" data-tint="plum" data-secondary style="--w:6; --h:2; --w-md:3">
       <div class="tile-head"><h2 class="tile-title">Au menu</h2><a class="tile-meta" href="#/cuisine">ouvrir</a></div>
       <p class="tile-empty">Le plat prévu ce soir (étape 4).</p>
