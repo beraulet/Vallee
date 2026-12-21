@@ -8,6 +8,17 @@ const SEASON_TREES = {
   automne:   ['#e59d63', '#d98c72', '#e9b56f'],
 };
 
+export function momentOf(date = new Date()) {
+  const h = date.getHours() + date.getMinutes() / 60;
+  if (h >= 6 && h < 11) return 'matin';
+  if (h >= 11 && h < 17.5) return 'jour';
+  if (h >= 17.5 && h < 21.5) return 'soir';
+  return 'nuit';
+}
+
+// Position de l'astre selon le moment
+const SUN = { matin: [500, 140, 150], jour: [640, 135, 170], soir: [1030, 215, 160], nuit: [930, 150, 60] };
+
 export function seasonOf(date = new Date()) {
   const m = date.getMonth();
   if (m <= 1 || m === 11) return 'hiver';
@@ -52,7 +63,7 @@ function plot(x, y, grown, r) {
   return soil + sprouts;
 }
 
-export function renderValley({ growth = 0, season = seasonOf(), seed = 7, aspect = 1200 / 900 } = {}) {
+export function renderValley({ growth = 0, season = seasonOf(), moment = momentOf(), seed = 7, aspect = 1200 / 900 } = {}) {
   // Cadrage : on garde toute la hauteur (ciel compris) et on centre sur la ferme en portrait.
   // Paysage en haut de l'écran, prairie qui se prolonge derrière les tuiles.
   const H = 900, W = Math.min(1200, Math.max(480, H * aspect));
@@ -100,11 +111,21 @@ export function renderValley({ growth = 0, season = seasonOf(), seed = 7, aspect
       <feTurbulence type="fractalNoise" baseFrequency=".012 .04" numOctaves="2" seed="3"/>
       <feDisplacementMap in="SourceGraphic" scale="6"/>
     </filter>
-    <radialGradient id="v-sun"><stop offset="0" stop-color="#fff6d8"/><stop offset="1" stop-color="#fff6d8" stop-opacity="0"/></radialGradient>
+    <radialGradient id="v-sun"><stop offset="0" stop-color="var(--sun-color, #fff6d8)"/><stop offset="1" stop-color="var(--sun-color, #fff6d8)" stop-opacity="0"/></radialGradient>
   </defs>
 
   <rect y="-280" width="1200" height="800" fill="url(#v-sky)"/>
-  <circle cx="930" cy="110" r="160" fill="url(#v-sun)" style="opacity: var(--sun-opacity); transition: opacity var(--slow);"/>
+  ${(() => {
+    const [sx, sy, sr] = SUN[moment];
+    if (moment === 'nuit') {
+      const stars = Array.from({ length: 26 }, () => `<circle cx="${(r() * 1200).toFixed(0)}" cy="${(105 + r() * 150).toFixed(0)}" r="${(0.8 + r() * 1.4).toFixed(1)}" fill="#fffdf6" opacity="${(0.5 + r() * 0.5).toFixed(2)}"/>`).join('');
+      return `<g>${stars}</g>
+        <circle cx="${sx}" cy="${sy}" r="${sr * 2.4}" fill="url(#v-sun)" opacity=".7"/>
+        <circle cx="${sx}" cy="${sy}" r="22" fill="#fbf7ee"/><circle cx="${sx + 9}" cy="${sy - 5}" r="19" fill="var(--sky-top)"/>`;
+    }
+    return `<circle cx="${sx}" cy="${sy}" r="${sr}" fill="url(#v-sun)" style="opacity: var(--sun-opacity); transition: opacity var(--slow);"/>
+      <circle cx="${sx}" cy="${sy}" r="20" fill="var(--sun-color)" style="opacity: calc(var(--sun-opacity) * .9)"/>`;
+  })()}
 
   <!-- Montagnes lointaines, lavis -->
   <g filter="url(#v-wash)" opacity=".7">

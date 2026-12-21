@@ -60,8 +60,6 @@
 
 /* Bonne nuit : lumière claire du matin */
 [data-ambiance="clair"] {
-  --sky-top: #f7eecd;
-  --sky-bottom: #fbf7ec;
   --scene-saturation: 0.88;
   --scene-brightness: 1.02;
   --mist-opacity: 0.25;
@@ -70,8 +68,6 @@
 
 /* Nuit moyenne : douce, un peu voilée */
 [data-ambiance="doux"] {
-  --sky-top: #efe9da;
-  --sky-bottom: #f8f3e8;
   --scene-saturation: 0.78;
   --scene-brightness: 1.01;
   --mist-opacity: 0.42;
@@ -80,8 +76,6 @@
 
 /* Nuit courte : brume réconfortante, tons feutrés et chauds (jamais gris) */
 [data-ambiance="brume"] {
-  --sky-top: #eee3da;
-  --sky-bottom: #f7efe6;
   --surface: rgba(255, 249, 242, 0.78);
   --scene-saturation: 0.7;
   --scene-brightness: 1.03;
@@ -89,6 +83,14 @@
   --sun-opacity: 0.35;
   --accent: #a77a6b;
 }
+
+/* Le ciel suit l'heure de la journée */
+[data-moment="matin"] { --sky-top: #f6e3cf; --sky-bottom: #fbf4e6; --sun-color: #fff0d6; }
+[data-moment="jour"]  { --sky-top: #f7eecd; --sky-bottom: #fbf7ec; --sun-color: #fff6d8; }
+[data-moment="soir"]  { --sky-top: #eed3c4; --sky-bottom: #f8e9dc; --sun-color: #ffd9b8; }
+[data-moment="nuit"]  { --sky-top: #cdc6dc; --sky-bottom: #efe8e2; --sun-color: #f4f1ff; }
+/* Après une nuit courte, un voile plus chaud et feutré */
+[data-ambiance="brume"][data-moment] { --sky-bottom: #f7efe6; }
 
 @media (prefers-reduced-motion: reduce) {
   :root { --slow: 0s; }

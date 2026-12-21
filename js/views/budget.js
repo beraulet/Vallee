@@ -1,9 +1,10 @@
-import { isConnected } from '../google.js?v=202612211714';
-import { get, update, todayKey } from '../store.js?v=202612211714';
+import { jarSvg } from '../jar.js?v=202612211804';
+import { isConnected } from '../google.js?v=202612211804';
+import { get, update, todayKey } from '../store.js?v=202612211804';
 import {
   loadBudget, addExpense, removeExpense, addIncome, removeIncome, addRecurring, removeRecurring,
   setSalary, setTarget, spreadsheetUrl, monthOf,
-} from '../budget-sheet.js?v=202612211714';
+} from '../budget-sheet.js?v=202612211804';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const eur = (n, d = 0) => (Number(n) || 0).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: d, maximumFractionDigits: d });
@@ -50,10 +51,13 @@ function statTiles(m) {
   const pct = m.budget ? Math.min(100, (m.spent / m.budget) * 100) : 0;
   const over = m.budget && m.spent > m.budget;
   return `
-    <article class="tile" data-tint="persimmon" style="--w:4; --h:2; --w-md:3">
-      <div class="tile-head"><h2 class="tile-title">Reste à vivre</h2><span class="tile-meta">${esc(monthLabel(ui.month))}</span></div>
-      <p class="tile-big">${eur(m.reste)}</p>
-      <p class="tile-sub">${m.rate != null ? `${Math.round(m.rate * 100)} % des revenus non dépensés` : 'Renseigne ton salaire pour le calculer'}</p>
+    <article class="tile tile--jar" data-tint="persimmon" style="--w:4; --h:2; --w-md:3">
+      <div class="jar-text">
+        <div class="tile-head"><h2 class="tile-title">Reste à vivre</h2></div>
+        <p class="tile-big">${eur(m.reste)}</p>
+        <p class="tile-sub">${m.rate != null ? `${Math.max(0, Math.round(m.rate * 100))} % des revenus encore dans le bocal` : 'Renseigne ton salaire pour le calculer'}</p>
+      </div>
+      ${jarSvg(m.rate, { label: m.rate != null ? `Bocal rempli à ${Math.max(0, Math.round(m.rate * 100))} %` : 'Bocal vide' })}
     </article>
     <article class="tile" data-tint="sage" data-half style="--w:4; --h:2; --w-md:3">
       <div class="tile-head"><h2 class="tile-title">Dépensé</h2><span class="tile-meta">${m.exp.length} dépense${m.exp.length > 1 ? 's' : ''}</span></div>

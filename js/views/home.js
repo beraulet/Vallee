@@ -1,12 +1,13 @@
-import { renderValley, seasonOf } from '../valley.js?v=202612211714';
-import { get, day, update, updateDay, todayKey } from '../store.js?v=202612211714';
-import { applyAmbiance } from '../ambiance.js?v=202612211714';
-import { isConnected, connectHealth } from '../google.js?v=202612211714';
-import { HEALTH_SCOPES } from '../config.js?v=202612211714';
-import { todayEvents, quickAdd } from '../calendar.js?v=202612211714';
-import { openTasks, completeTask, addTask } from '../tasks.js?v=202612211714';
-import { monthSummary } from './budget.js?v=202612211714';
-import { healthReady, healthExpired, syncHealth } from '../health.js?v=202612211714';
+import { renderValley, seasonOf, momentOf } from '../valley.js?v=202612211804';
+import { get, day, update, updateDay, todayKey } from '../store.js?v=202612211804';
+import { applyAmbiance } from '../ambiance.js?v=202612211804';
+import { isConnected, connectHealth } from '../google.js?v=202612211804';
+import { HEALTH_SCOPES } from '../config.js?v=202612211804';
+import { todayEvents, quickAdd } from '../calendar.js?v=202612211804';
+import { openTasks, completeTask, addTask } from '../tasks.js?v=202612211804';
+import { jarSvg } from '../jar.js?v=202612211804';
+import { monthSummary } from './budget.js?v=202612211804';
+import { healthReady, healthExpired, syncHealth } from '../health.js?v=202612211804';
 
 const SEASON_LABEL = { hiver: 'Hiver', printemps: 'Printemps', ete: 'Été', automne: 'Automne' };
 const STEP_GOAL = 8000;
@@ -33,9 +34,17 @@ function growth() {
 
 let resizeBound = false;
 export function paintValley() {
-  if (!resizeBound) { resizeBound = true; addEventListener('resize', () => paintValley()); }
+  if (!resizeBound) {
+    resizeBound = true;
+    addEventListener('resize', () => paintValley());
+    // Le ciel évolue au fil de la journée
+    setInterval(() => { if (document.documentElement.dataset.moment !== momentOf()) paintValley(); }, 5 * 60 * 1000);
+  }
   const bg = document.getElementById('valley-bg');
-  if (bg) bg.innerHTML = renderValley({ growth: growth(), season: seasonOf(), aspect: innerWidth / innerHeight });
+  const forced = new URLSearchParams(location.search).get('moment');
+  const moment = ['matin', 'jour', 'soir', 'nuit'].includes(forced) ? forced : momentOf();
+  document.documentElement.dataset.moment = moment;
+  if (bg) bg.innerHTML = renderValley({ growth: growth(), season: seasonOf(), moment, aspect: innerWidth / innerHeight });
 }
 
 /* ---------- Tuiles ---------- */
@@ -89,6 +98,21 @@ function last7(id) {
   return out.join('');
 }
 
+// L'eau se « remplit » au lieu d'être cochée
+const isWater = (h) => h.kind === 'water' || h.id === 'eau-matin';
+const BOTTLE = `
+  <svg class="bottle" viewBox="0 0 28 44" aria-hidden="true">
+    <defs><clipPath id="bottle-in"><path d="M10 6h8v5c0 1.5 4 3 4 7v20a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3V18c0-4 4-5.5 4-7Z"/></clipPath></defs>
+    <rect x="9.5" y="1.5" width="9" height="4.5" rx="1.5" class="bottle-cap"/>
+    <g clip-path="url(#bottle-in)">
+      <rect class="bottle-water" x="0" y="14" width="28" height="30"/>
+      <path class="bottle-wave" d="M0 15 q3.5 -2 7 0 t7 0 t7 0 t7 0 v4 H0Z"/>
+      <circle class="bottle-bubble" cx="11" cy="34" r="1.2"/><circle class="bottle-bubble b2" cx="17" cy="37" r="0.9"/>
+    </g>
+    <path d="M10 6h8v5c0 1.5 4 3 4 7v20a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3V18c0-4 4-5.5 4-7Z" class="bottle-glass"/>
+    <path d="M9 20v14" class="bottle-shine"/>
+  </svg>`;
+
 function habitsHtml() {
   const { habits } = get();
   const d = day();
@@ -98,8 +122,8 @@ function habitsHtml() {
     <div class="list">
       ${habits.map((h) => `
         <div class="habit-row">
-          <button class="habit" type="button" data-habit="${esc(h.id)}" aria-pressed="${Boolean(d.habits?.[h.id])}">
-            <span class="check" aria-hidden="true"></span>
+          <button class="habit ${isWater(h) ? 'habit--water' : ''}" type="button" data-habit="${esc(h.id)}" aria-pressed="${Boolean(d.habits?.[h.id])}">
+            ${isWater(h) ? BOTTLE : '<span class="check" aria-hidden="true"></span>'}
             <span class="habit-label">${esc(h.label)}</span>
             <span class="mini-dots" aria-hidden="true">${last7(h.id)}</span>
           </button>
@@ -178,9 +202,14 @@ function budgetHtml() {
   else {
     const pct = m.budget ? Math.min(100, (m.spent / m.budget) * 100) : 0;
     body = `
-      <p class="tile-big">${eur(m.reste)}</p>
-      <p class="tile-sub">reste à vivre · ${eur(m.spent)} dépensés${m.budget ? ` sur ${eur(m.budget)}` : ''}</p>
-      <div class="tile-foot"><div class="gauge ${m.budget && m.spent > m.budget ? 'over' : ''}"><span style="--v:${pct}%"></span></div></div>`;
+      <div class="tile--jar">
+        <div class="jar-text">
+          <p class="tile-big">${eur(m.reste)}</p>
+          <p class="tile-sub">reste à vivre · ${eur(m.spent)} dépensés${m.budget ? ` sur ${eur(m.budget)}` : ''}</p>
+          <div class="tile-foot"><div class="gauge ${m.budget && m.spent > m.budget ? 'over' : ''}"><span style="--v:${pct}%"></span></div></div>
+        </div>
+        ${jarSvg(m.rate, { label: m.rate != null ? `Bocal rempli à ${Math.max(0, Math.round(m.rate * 100))} %` : 'Bocal vide' })}
+      </div>`;
   }
   return `<div class="tile-head"><h2 class="tile-title">Budget du mois</h2><a class="tile-meta" href="#/budget">ouvrir</a></div>${body}`;
 }
