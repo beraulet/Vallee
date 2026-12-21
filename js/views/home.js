@@ -1,11 +1,11 @@
-import { renderValley, seasonOf } from '../valley.js?v=202612211630';
-import { get, day, update, updateDay, todayKey } from '../store.js?v=202612211630';
-import { applyAmbiance } from '../ambiance.js?v=202612211630';
-import { isConnected, connect } from '../google.js?v=202612211630';
-import { HEALTH_SCOPES } from '../config.js?v=202612211630';
-import { todayEvents, quickAdd } from '../calendar.js?v=202612211630';
-import { openTasks, completeTask, addTask } from '../tasks.js?v=202612211630';
-import { healthReady, syncHealth } from '../health.js?v=202612211630';
+import { renderValley, seasonOf } from '../valley.js?v=202612211633';
+import { get, day, update, updateDay, todayKey } from '../store.js?v=202612211633';
+import { applyAmbiance } from '../ambiance.js?v=202612211633';
+import { isConnected, connectHealth } from '../google.js?v=202612211633';
+import { HEALTH_SCOPES } from '../config.js?v=202612211633';
+import { todayEvents, quickAdd } from '../calendar.js?v=202612211633';
+import { openTasks, completeTask, addTask } from '../tasks.js?v=202612211633';
+import { healthReady, healthExpired, syncHealth } from '../health.js?v=202612211633';
 
 const SEASON_LABEL = { hiver: 'Hiver', printemps: 'Printemps', ete: 'Été', automne: 'Automne' };
 const STEP_GOAL = 8000;
@@ -71,7 +71,7 @@ function sleepHtml() {
     <div class="tile-foot">
       ${showForm ? form : ''}
       <div class="link-row">
-        ${healthReady() ? '' : `<button class="link-btn" data-action="connect-health">Connecter ma montre</button>`}
+        ${healthReady() ? '' : `<button class="link-btn" data-action="connect-health">${healthExpired() ? 'Actualiser la montre' : 'Connecter ma montre'}</button>`}
         ${showForm ? '' : `<button class="link-btn" data-action="edit-sleep">Corriger</button>`}
       </div>
       ${cache.healthError ? `<p class="tile-error">${esc(cache.healthError)}</p>` : ''}
@@ -261,7 +261,7 @@ async function onClick(e) {
   } else if (t.dataset.action === 'edit-sleep') {
     editingSleep = true; paint('sleep');
   } else if (t.dataset.action === 'connect-health') {
-    try { await connect(HEALTH_SCOPES); cache.healthError = null; await loadHealth(); }
+    try { await connectHealth(HEALTH_SCOPES); cache.healthError = null; await loadHealth(); }
     catch { cache.healthError = "La connexion à la montre n'a pas abouti."; paint('sleep'); }
   } else if (t.dataset.task) {
     const id = t.dataset.task;

@@ -1,6 +1,6 @@
 // Connexion Google (Google Identity Services, jeton côté navigateur).
 // Le jeton (valable ~1 h) est gardé localement pour ne pas redemander à chaque rechargement.
-import { GOOGLE_CLIENT_ID, GOOGLE_SCOPES } from './config.js?v=202612211630';
+import { GOOGLE_CLIENT_ID, GOOGLE_SCOPES } from './config.js?v=202612211633';
 
 const TOKEN_KEY = 'vallee:token';
 let token = readToken();
@@ -78,4 +78,52 @@ export async function api(url, init = {}) {
   if (res.status === 204) return null;
   const type = res.headers.get('content-type') || '';
   return type.includes('json') ? res.json() : res.text();
+}
+
+/* ---------- Jeton séparé pour Google Health ----------
+   Google Health refuse les jetons qui contiennent d'autres autorisations (Drive, Agenda…),
+   donc la montre a sa propre connexion, avec uniquement les autorisations santé. */
+const HEALTH_KEY = 'vallee:healthToken';
+let healthToken = (() => { try { return JSON.parse(localStorage.getItem(HEALTH_KEY)) || null; } catch { return null; } })();
+
+export const healthConnected = (scopes) =>
+  Boolean(healthToken && healthToken.expiresAt > Date.now() && scopes.every((s) => healthToken.scopes?.includes(s)));
+export const healthWasConnected = () => Boolean(healthToken);
+
+export async function connectHealth(scopes) {
+  await loadGis();
+  return new Promise((resolve, reject) => {
+    const c = google.accounts.oauth2.initTokenClient({
+      client_id: GOOGLE_CLIENT_ID,
+      scope: scopes.join(' '),
+      include_granted_scopes: false,
+      prompt: '',
+      callback: (resp) => {
+        if (resp.error) return reject(resp);
+        healthToken = {
+          value: resp.access_token,
+          expiresAt: Date.now() + (Number(resp.expires_in) - 60) * 1000,
+          scopes: (resp.scope || '').split(' '),
+        };
+        localStorage.setItem(HEALTH_KEY, JSON.stringify(healthToken));
+        resolve(healthToken);
+      },
+      error_callback: reject,
+    });
+    c.requestAccessToken();
+  });
+}
+
+export async function healthApi(url, init = {}) {
+  if (!healthToken || healthToken.expiresAt <= Date.now()) throw new Error('health-expired');
+  const res = await fetch(url, {
+    ...init,
+    headers: { Accept: 'application/json', ...(init.headers || {}), Authorization: `Bearer ${healthToken.value}` },
+  });
+  if (!res.ok) {
+    const body = await res.text().catch(() => '');
+    const err = new Error(`Google Health ${res.status}`); err.status = res.status; err.body = body;
+    throw err;
+  }
+  return res.json();
 }
