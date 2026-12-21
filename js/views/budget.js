@@ -1,9 +1,9 @@
-import { isConnected } from '../google.js?v=202612211659';
-import { get, update, todayKey } from '../store.js?v=202612211659';
+import { isConnected } from '../google.js?v=202612211700';
+import { get, update, todayKey } from '../store.js?v=202612211700';
 import {
   loadBudget, addExpense, removeExpense, addIncome, removeIncome, addRecurring, removeRecurring,
-  setSalary, setTarget, importWorkbook, spreadsheetUrl, monthOf,
-} from '../budget-sheet.js?v=202612211659';
+  setSalary, setTarget, spreadsheetUrl, monthOf,
+} from '../budget-sheet.js?v=202612211700';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const eur = (n, d = 0) => (Number(n) || 0).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: d, maximumFractionDigits: d });
@@ -198,17 +198,6 @@ function recurringTile(data) {
     </article>`;
 }
 
-function importTile(data) {
-  const empty = !data.expenses.length;
-  return `
-    <article class="tile" data-tint="sage" style="--w:${empty ? 12 : 6}; --h:2; --w-md:6" ${empty ? '' : 'data-secondary'}>
-      <div class="tile-head"><h2 class="tile-title">${empty ? 'Reprendre ton ancien budget' : 'Importer un fichier'}</h2>
-        ${spreadsheetUrl() ? `<a class="tile-meta" href="${esc(spreadsheetUrl())}" target="_blank" rel="noopener">ouvrir le Google Sheet</a>` : ''}</div>
-      <p class="tile-sub">Choisis ton fichier Excel (journal des dépenses + config). Les doublons sont ignorés si tu relances l'import.</p>
-      <label class="btn-soft file-btn tile-foot">Choisir le fichier .xlsx<input type="file" accept=".xlsx,.xls" data-import hidden></label>
-    </article>`;
-}
-
 function render() {
   if (!root || !root.isConnected) return;
   const nav = `
@@ -217,6 +206,7 @@ function render() {
       <h2 class="month-title">${esc(monthLabel(ui.month))}</h2>
       <button class="icon-btn" data-month="1" aria-label="Mois suivant">›</button>
       ${ui.busy ? '<span class="tile-meta">mise à jour…</span>' : ''}
+      ${spreadsheetUrl() ? `<a class="chip sheet-link" href="${esc(spreadsheetUrl())}" target="_blank" rel="noopener">Ouvrir le Google Sheet</a>` : ''}
     </div>
     ${ui.notice ? `<p class="notice">${esc(ui.notice)}</p>` : ''}
     ${ui.error ? `<p class="tile-error">${esc(ui.error)}</p>` : ''}`;
@@ -242,7 +232,6 @@ function render() {
       ${journalTile(m)}
       ${incomesTile(m)}
       ${recurringTile(ui.data)}
-      ${importTile(ui.data)}
     </section>`;
 }
 
@@ -328,33 +317,11 @@ async function onSubmit(e) {
   }
 }
 
-async function onChange(e) {
-  const input = e.target.closest('[data-import]');
-  if (!input?.files?.[0]) return;
-  ui.busy = true; ui.notice = null; ui.error = null; render();
-  try {
-    const r = await importWorkbook(input.files[0], ui.data);
-    ui.notice = `Import terminé : ${r.imported} dépense${r.imported > 1 ? 's' : ''} ajoutée${r.imported > 1 ? 's' : ''}`
-      + (r.skipped ? `, ${r.skipped} déjà présente${r.skipped > 1 ? 's' : ''}` : '')
-      + (r.fixedYears ? `, ${r.fixedYears} date${r.fixedYears > 1 ? 's' : ''} corrigée${r.fixedYears > 1 ? 's' : ''} en ${r.mainYear}` : '')
-      + (r.targets ? `, ${r.targets} objectifs repris` : '')
-      + (r.salary ? `, salaire repris` : '') + '.';
-    const months = [...new Set(ui.data.expenses.map((x) => monthOf(x.date)))];
-    await refresh();
-    const last = ui.data.expenses.map((x) => monthOf(x.date)).sort().pop();
-    if (!months.length && last) { ui.month = last; render(); }
-  } catch (err) {
-    ui.busy = false; ui.error = err.message?.includes('onglet') ? err.message : "L'import n'a pas abouti. Vérifie que c'est bien ton fichier Excel de budget.";
-    console.warn(err); render();
-  }
-}
-
 export function renderBudget(el) {
   el.innerHTML = '<div class="budget"></div>';
   root = el.firstElementChild;
   root.addEventListener('click', onClick);
   root.addEventListener('submit', onSubmit);
-  root.addEventListener('change', onChange);
   ui.notice = null;
   render();
   refresh();

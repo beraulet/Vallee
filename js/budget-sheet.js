@@ -1,7 +1,7 @@
 // Budget stocké dans un Google Sheet « Vallée – Budget » créé par l'app dans ton Drive.
 // Onglets : Dépenses, Revenus, Catégories, Récurrentes, Réglages.
-import { api } from './google.js?v=202612211659';
-import { get, update } from './store.js?v=202612211659';
+import { api } from './google.js?v=202612211700';
+import { get, update } from './store.js?v=202612211700';
 
 const SHEETS = 'https://sheets.googleapis.com/v4/spreadsheets';
 const TITLE = 'Vallée – Budget';
@@ -162,78 +162,3 @@ export async function setTarget(categories, name, target) {
 }
 
 export const addCategory = (name, priority = 1, target = 0) => append('categories', [[name, priority, Number(target)]]);
-
-/* ---------- Import de l'ancien fichier Excel ---------- */
-
-export async function importWorkbook(file, current) {
-  const XLSX = await import('https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs');
-  const wb = XLSX.read(await file.arrayBuffer(), { cellDates: true });
-  const sheetLike = (re) => wb.SheetNames.find((n) => re.test(n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()));
-
-  const journalName = sheetLike(/journal|depense/);
-  if (!journalName) throw new Error("Je ne trouve pas d'onglet « Journal des dépenses » dans ce fichier.");
-  const rows = XLSX.utils.sheet_to_json(wb.Sheets[journalName], { header: 1, raw: true }).slice(1);
-
-  const toKey = (v) => {
-    if (v instanceof Date) return `${v.getFullYear()}-${String(v.getMonth() + 1).padStart(2, '0')}-${String(v.getDate()).padStart(2, '0')}`;
-    if (typeof v === 'number') return serialToKey(v);
-    return null;
-  };
-  // Colonnes repérées par leur titre
-  const head = XLSX.utils.sheet_to_json(wb.Sheets[journalName], { header: 1 })[0].map((h) => String(h || '').toLowerCase());
-  const col = (re, fallback) => { const i = head.findIndex((h) => re.test(h)); return i >= 0 ? i : fallback; };
-  const cDate = col(/date/, 0), cLabel = col(/libel/, 2), cCat = col(/cat/, 3), cAmt = col(/montant/, 4);
-
-  let items = rows
-    .map((r) => ({ date: toKey(r[cDate]), label: String(r[cLabel] ?? '').trim(), category: String(r[cCat] ?? '').trim() || 'Autres', amount: Number(r[cAmt]) }))
-    .filter((e) => e.date && e.amount);
-
-  // Fautes de frappe sur l'année : on ramène à l'année la plus fréquente
-  const years = {}; items.forEach((e) => { const y = e.date.slice(0, 4); years[y] = (years[y] || 0) + 1; });
-  const mainYear = Object.entries(years).sort((a, b) => b[1] - a[1])[0]?.[0];
-  let fixed = 0;
-  items = items.map((e) => { if (e.date.slice(0, 4) !== mainYear) { fixed++; return { ...e, date: mainYear + e.date.slice(4) }; } return e; });
-
-  // Évite les doublons si l'import est relancé
-  const seen = new Set(current.expenses.map((e) => `${e.date}|${e.label}|${e.amount}`));
-  const fresh = items.filter((e) => !seen.has(`${e.date}|${e.label}|${e.amount}`));
-  if (fresh.length) await append('depenses', fresh.map((e) => [e.date, e.label, e.category, e.amount, 'import']));
-
-  // Objectifs par catégorie (onglet Config)
-  const configName = sheetLike(/config/);
-  let targets = 0;
-  if (configName) {
-    const cfg = XLSX.utils.sheet_to_json(wb.Sheets[configName], { header: 1, raw: true }).slice(1).filter((r) => r[0]);
-    const known = new Map(current.categories.map((c, i) => [c.name, i]));
-    const updates = [], extra = [];
-    for (const [name, prio, target] of cfg) {
-      const n = String(name).trim();
-      if (known.has(n)) updates.push({ range: `'${TABS.categories.title}'!B${known.get(n) + 2}:C${known.get(n) + 2}`, values: [[Number(prio) || 1, Number(target) || 0]] });
-      else extra.push([n, Number(prio) || 1, Number(target) || 0]);
-      targets++;
-    }
-    const id = await ensureSpreadsheet();
-    if (updates.length) await api(`${SHEETS}/${id}/values:batchUpdate`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ valueInputOption: 'USER_ENTERED', data: updates }),
-    });
-    if (extra.length) await append('categories', extra);
-  }
-
-  // Catégories utilisées mais inconnues
-  const allCats = new Set([...current.categories.map((c) => c.name)]);
-  const missing = [...new Set(fresh.map((e) => e.category))].filter((c) => !allCats.has(c));
-  if (missing.length) await append('categories', missing.map((c) => [c, 1, 0]));
-
-  // Salaire (onglet Dashboard : valeur sous « Salaire »)
-  let salary = null;
-  const dashName = sheetLike(/dashboard|tableau de bord/);
-  if (dashName) {
-    const grid = XLSX.utils.sheet_to_json(wb.Sheets[dashName], { header: 1, raw: true });
-    grid.forEach((r, i) => r.forEach((v, j) => {
-      if (String(v).trim().toLowerCase() === 'salaire' && typeof grid[i + 1]?.[j] === 'number') salary = grid[i + 1][j];
-    }));
-    if (salary && !Number(current.settings.Salaire)) await setSalary(salary);
-  }
-
-  return { imported: fresh.length, skipped: items.length - fresh.length, fixedYears: fixed, mainYear, targets, newCategories: missing, salary };
-}
