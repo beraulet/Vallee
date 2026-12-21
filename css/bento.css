@@ -215,3 +215,41 @@ div.tile--jar { display: flex; flex: 1; }
 .coin-2 { fill: color-mix(in oklab, var(--honey) 80%, #fff); }
 @keyframes coin-in { from { opacity: 0; transform: translateY(-14px); } }
 @media (prefers-reduced-motion: reduce) { .coin { animation: none; } }
+
+/* ================= DA « livre de contes » ================= */
+.tile {
+  border: 1.5px solid var(--surface-line);
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='p'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='4'/><feColorMatrix values='0 0 0 0 .42  0 0 0 0 .33  0 0 0 0 .22  0 0 0 .18 0'/></filter><rect width='100%' height='100%' filter='url(%23p)'/></svg>"),
+    radial-gradient(140% 100% at 50% 0%, rgba(255, 250, 236, .55), transparent 70%),
+    var(--surface);
+}
+/* Second trait intérieur, comme un cadre d'enluminure */
+.tile::after {
+  content: ""; position: absolute; inset: 5px; border-radius: calc(var(--radius-lg) - 5px);
+  border: 1px solid rgba(58, 44, 30, .10); pointer-events: none;
+}
+.tile--scene::after { display: none; }
+.tile-title { font-size: 1.32rem; font-weight: 700; letter-spacing: .005em; }
+.tile-big { font-family: var(--font-display); font-weight: 600; font-size: clamp(2.2rem, 3.8vw, 3.1rem); }
+.tile-meta { font-size: .8rem; font-style: italic; }
+.chip { font-size: .85rem; border-color: rgba(58,44,30,.25); }
+.habit, .field, .icon-btn, .salary-line { border-color: rgba(58,44,30,.2); }
+.habit .check { border-radius: 6px; border-color: color-mix(in oklab, var(--bark) 55%, transparent); }
+.habit[aria-pressed="true"] .check { background: var(--sage-deep); border-color: var(--sage-deep); }
+.mini-dot.on { background: var(--sage-deep); }
+.gauge > span { background: linear-gradient(90deg, var(--sage), var(--sage-deep)); }
+.gauge.over > span { background: linear-gradient(90deg, var(--persimmon), var(--terracotta)); }
+.btn-primary { background: var(--jade-deep); }
+.field-big { font-weight: 600; }
+.cat-gap.is-over, .tile-error { color: #8f4a33; }
+
+/* Vignettes illustrées des modules (images dans assets/vignettes) */
+.tile[data-vignette] {
+  background:
+    var(--vignette) right -10px bottom -10px / clamp(96px, 28%, 150px) no-repeat,
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='p'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='4'/><feColorMatrix values='0 0 0 0 .42  0 0 0 0 .33  0 0 0 0 .22  0 0 0 .18 0'/></filter><rect width='100%' height='100%' filter='url(%23p)'/></svg>"),
+    radial-gradient(140% 100% at 50% 0%, rgba(255, 250, 236, .55), transparent 70%),
+    var(--surface);
+}
+.tile-big, .month-title, .field-big { font-variant-numeric: lining-nums; }

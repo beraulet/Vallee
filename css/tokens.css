@@ -1,32 +1,33 @@
 /* Palette : pastels naturels légèrement désaturés, inspirés d'un paysage peint à l'encre */
 :root {
-  /* Papier & encre */
-  --paper-0: #fbf7ec;
-  --paper-1: #f6efdc;
-  --paper-2: #ece2c8;
-  --ink-1: #4a3f35;
-  --ink-2: #74675a;
-  --ink-3: #a3968a;
+  /* Parchemin & encre */
+  --paper-0: #f7f0e0;
+  --paper-1: #efe5cf;
+  --paper-2: #e2d4b5;
+  --ink-1: #2f2a22;
+  --ink-2: #5b5244;
+  --ink-3: #8c8170;
 
-  /* Nature */
-  --sage: #a8bf98;
-  --sage-deep: #7f9c73;
-  --jade: #78ab9f;
-  --jade-deep: #4f857a;
-  --river: #9cc6cc;
-  --mist-blue: #8ea6c2;
-  --roof-blue: #6f8fb5;
-  --persimmon: #e59d63;
-  --terracotta: #d98c72;
-  --blossom: #e8b3ad;
-  --honey: #e9c77f;
-  --plum: #b79ab8;
+  /* Nature (noms historiques gardés, teintes « livre de contes ») */
+  --sage: #8f9d6e;        /* vert mousse */
+  --sage-deep: #66734a;   /* vert olive */
+  --jade: #6f8a80;        /* vert-de-gris */
+  --jade-deep: #44605a;
+  --river: #8eaaa8;       /* reflets d'eau */
+  --mist-blue: #6f8196;   /* bleu ardoise */
+  --roof-blue: #5a6f86;
+  --persimmon: #c99a4b;   /* ocre */
+  --terracotta: #b5674a;  /* terre cuite */
+  --blossom: #c39a88;     /* rose fané */
+  --honey: #dcab4f;       /* lanterne dorée */
+  --plum: #85768a;
+  --bark: #6b4f3a;        /* brun écorce */
 
   /* Rôles */
   --bg: var(--paper-1);
-  --surface: rgba(255, 252, 244, 0.66);
-  --surface-solid: #fffaf0;
-  --surface-line: rgba(116, 103, 90, 0.12);
+  --surface: rgba(245, 237, 219, 0.82);
+  --surface-solid: #f8f1e1;
+  --surface-line: rgba(58, 44, 30, 0.22);
   --text: var(--ink-1);
   --text-soft: var(--ink-2);
   --text-faint: var(--ink-3);
@@ -35,24 +36,24 @@
   --warn: var(--terracotta);
   --good: var(--sage-deep);
 
-  /* Ciel (piloté par l'ambiance) */
-  --sky-top: #f8f1d8;
-  --sky-bottom: #fbf7ec;
+  /* Ciel (piloté par l'heure) */
+  --sky-top: #e6dfc6;
+  --sky-bottom: #f1e8d3;
   --scene-saturation: 1;
   --scene-brightness: 1;
   --mist-opacity: 0.15;
   --sun-opacity: 0.9;
 
-  /* Forme */
-  --radius-lg: 28px;
-  --radius-md: 20px;
-  --radius-sm: 12px;
+  /* Forme : angles plus « livre », trait d'encre */
+  --radius-lg: 18px;
+  --radius-md: 14px;
+  --radius-sm: 10px;
   --gap: clamp(10px, 1.6vw, 18px);
-  --shadow-soft: 0 1px 0 rgba(255,255,255,.7) inset, 0 10px 30px -12px rgba(92, 72, 50, .22), 0 2px 6px -2px rgba(92, 72, 50, .10);
-  --shadow-lift: 0 1px 0 rgba(255,255,255,.8) inset, 0 18px 40px -14px rgba(92, 72, 50, .28);
+  --shadow-soft: 0 1px 0 rgba(255,250,235,.6) inset, 0 10px 26px -14px rgba(45, 32, 18, .35), 0 2px 5px -2px rgba(45, 32, 18, .18);
+  --shadow-lift: 0 1px 0 rgba(255,250,235,.7) inset, 0 18px 36px -16px rgba(45, 32, 18, .42);
 
-  --font-display: "Fraunces", Georgia, serif;
-  --font-body: "Nunito Sans", system-ui, sans-serif;
+  --font-display: "Cormorant Garamond", "EB Garamond", Georgia, serif;
+  --font-body: "Alegreya Sans", "Nunito Sans", system-ui, sans-serif;
 
   --ease: cubic-bezier(.2, .7, .2, 1);
   --slow: 1.6s;
@@ -76,7 +77,7 @@
 
 /* Nuit courte : brume réconfortante, tons feutrés et chauds (jamais gris) */
 [data-ambiance="brume"] {
-  --surface: rgba(255, 249, 242, 0.78);
+  --surface: rgba(246, 238, 224, 0.86);
   --scene-saturation: 0.7;
   --scene-brightness: 1.03;
   --mist-opacity: 0.6;
@@ -85,12 +86,12 @@
 }
 
 /* Le ciel suit l'heure de la journée */
-[data-moment="matin"] { --sky-top: #f6e3cf; --sky-bottom: #fbf4e6; --sun-color: #fff0d6; }
-[data-moment="jour"]  { --sky-top: #f7eecd; --sky-bottom: #fbf7ec; --sun-color: #fff6d8; }
-[data-moment="soir"]  { --sky-top: #eed3c4; --sky-bottom: #f8e9dc; --sun-color: #ffd9b8; }
-[data-moment="nuit"]  { --sky-top: #cdc6dc; --sky-bottom: #efe8e2; --sun-color: #f4f1ff; }
+[data-moment="matin"] { --sky-top: #e9d6b8; --sky-bottom: #f3e8d2; --sun-color: #fbe6bd; }
+[data-moment="jour"]  { --sky-top: #dfe0cc; --sky-bottom: #f1e8d3; --sun-color: #fbf0cf; }
+[data-moment="soir"]  { --sky-top: #dcb48f; --sky-bottom: #eedcc1; --sun-color: #f5c58a; }
+[data-moment="nuit"]  { --sky-top: #3d4759; --sky-bottom: #77788a; --sun-color: #efe9d6; }
 /* Après une nuit courte, un voile plus chaud et feutré */
-[data-ambiance="brume"][data-moment] { --sky-bottom: #f7efe6; }
+[data-ambiance="brume"][data-moment]:not([data-moment="nuit"]) { --sky-bottom: #f1e6d6; }
 
 @media (prefers-reduced-motion: reduce) {
   :root { --slow: 0s; }

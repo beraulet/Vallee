@@ -1,13 +1,14 @@
-import { renderValley, seasonOf, momentOf } from '../valley.js?v=202612211804';
-import { get, day, update, updateDay, todayKey } from '../store.js?v=202612211804';
-import { applyAmbiance } from '../ambiance.js?v=202612211804';
-import { isConnected, connectHealth } from '../google.js?v=202612211804';
-import { HEALTH_SCOPES } from '../config.js?v=202612211804';
-import { todayEvents, quickAdd } from '../calendar.js?v=202612211804';
-import { openTasks, completeTask, addTask } from '../tasks.js?v=202612211804';
-import { jarSvg } from '../jar.js?v=202612211804';
-import { monthSummary } from './budget.js?v=202612211804';
-import { healthReady, healthExpired, syncHealth } from '../health.js?v=202612211804';
+import { hasPainted, renderPainted, vignette, applyVignettes } from '../scene.js?v=202612211823';
+import { renderValley, seasonOf, momentOf } from '../valley.js?v=202612211823';
+import { get, day, update, updateDay, todayKey } from '../store.js?v=202612211823';
+import { applyAmbiance } from '../ambiance.js?v=202612211823';
+import { isConnected, connectHealth } from '../google.js?v=202612211823';
+import { HEALTH_SCOPES } from '../config.js?v=202612211823';
+import { todayEvents, quickAdd } from '../calendar.js?v=202612211823';
+import { openTasks, completeTask, addTask } from '../tasks.js?v=202612211823';
+import { jarSvg } from '../jar.js?v=202612211823';
+import { monthSummary } from './budget.js?v=202612211823';
+import { healthReady, healthExpired, syncHealth } from '../health.js?v=202612211823';
 
 const SEASON_LABEL = { hiver: 'Hiver', printemps: 'Printemps', ete: 'Été', automne: 'Automne' };
 const STEP_GOAL = 8000;
@@ -44,7 +45,8 @@ export function paintValley() {
   const forced = new URLSearchParams(location.search).get('moment');
   const moment = ['matin', 'jour', 'soir', 'nuit'].includes(forced) ? forced : momentOf();
   document.documentElement.dataset.moment = moment;
-  if (bg) bg.innerHTML = renderValley({ growth: growth(), season: seasonOf(), moment, aspect: innerWidth / innerHeight });
+  const aspect = innerWidth / innerHeight;
+  if (bg) bg.innerHTML = hasPainted() ? renderPainted({ moment, aspect }) : renderValley({ growth: growth(), season: seasonOf(), moment, aspect });
 }
 
 /* ---------- Tuiles ---------- */
@@ -274,18 +276,19 @@ export function renderHome(el) {
   el.innerHTML = `<div class="home">
   <div class="hero" data-tile="hero"></div>
   <section class="bento">
-    <article class="tile" data-tint="mist" data-tile="sleep" style="--w:4; --h:2; --w-md:3"></article>
-    <article class="tile" data-tint="honey" data-tile="habits" style="--w:5; --h:2; --w-md:3"></article>
-    <article class="tile" data-tint="sage" data-tile="steps" style="--w:3; --h:2; --w-md:6"></article>
-    <article class="tile" data-tint="jade" data-tile="agenda" style="--w:6; --h:3; --w-md:6"></article>
-    <article class="tile" data-tint="blossom" data-tile="tasks" style="--w:6; --h:3; --w-md:6"></article>
-    <article class="tile" data-tint="persimmon" data-secondary data-tile="budget" style="--w:6; --h:2; --w-md:3"></article>
+    <article class="tile" data-tint="mist" data-tile="sleep" ${vignette('sommeil')} style="--w:4; --h:2; --w-md:3"></article>
+    <article class="tile" data-tint="honey" data-tile="habits" ${vignette('habitudes')} style="--w:5; --h:2; --w-md:3"></article>
+    <article class="tile" data-tint="sage" data-tile="steps" ${vignette('pas')} style="--w:3; --h:2; --w-md:6"></article>
+    <article class="tile" data-tint="jade" data-tile="agenda" ${vignette('agenda')} style="--w:6; --h:3; --w-md:6"></article>
+    <article class="tile" data-tint="blossom" data-tile="tasks" ${vignette('taches')} style="--w:6; --h:3; --w-md:6"></article>
+    <article class="tile" data-tint="persimmon" data-secondary data-tile="budget" ${vignette('budget')} style="--w:6; --h:2; --w-md:3"></article>
     <article class="tile" data-tint="plum" data-secondary style="--w:6; --h:2; --w-md:3">
       <div class="tile-head"><h2 class="tile-title">Au menu</h2><a class="tile-meta" href="#/cuisine">ouvrir</a></div>
       <p class="tile-empty">Le plat prévu ce soir (étape 4).</p>
     </article>
   </section></div>`;
   root = el.firstElementChild;
+  applyVignettes(root);
   paint(...Object.keys(TILES));
 
   root.addEventListener('click', onClick);
