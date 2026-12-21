@@ -1,7 +1,7 @@
 // Google Health (Pixel Watch) : pas du jour et sommeil de la nuit.
-import { api, hasScopes } from './google.js';
-import { HEALTH_SCOPES } from './config.js';
-import { updateDay, todayKey } from './store.js';
+import { api, hasScopes } from './google.js?v=202612211627';
+import { HEALTH_SCOPES } from './config.js?v=202612211627';
+import { updateDay, todayKey } from './store.js?v=202612211627';
 
 const BASE = 'https://health.googleapis.com/v4/users/me';
 const civil = (d) => ({

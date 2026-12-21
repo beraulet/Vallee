@@ -1,11 +1,11 @@
-import { renderValley, seasonOf } from '../valley.js';
-import { get, day, update, updateDay, todayKey } from '../store.js';
-import { applyAmbiance } from '../ambiance.js';
-import { isConnected, connect } from '../google.js';
-import { HEALTH_SCOPES } from '../config.js';
-import { todayEvents, quickAdd } from '../calendar.js';
-import { openTasks, completeTask, addTask } from '../tasks.js';
-import { healthReady, syncHealth } from '../health.js';
+import { renderValley, seasonOf } from '../valley.js?v=202612211627';
+import { get, day, update, updateDay, todayKey } from '../store.js?v=202612211627';
+import { applyAmbiance } from '../ambiance.js?v=202612211627';
+import { isConnected, connect } from '../google.js?v=202612211627';
+import { HEALTH_SCOPES } from '../config.js?v=202612211627';
+import { todayEvents, quickAdd } from '../calendar.js?v=202612211627';
+import { openTasks, completeTask, addTask } from '../tasks.js?v=202612211627';
+import { healthReady, syncHealth } from '../health.js?v=202612211627';
 
 const SEASON_LABEL = { hiver: 'Hiver', printemps: 'Printemps', ete: 'Été', automne: 'Automne' };
 const STEP_GOAL = 8000;

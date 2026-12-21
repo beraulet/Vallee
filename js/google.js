@@ -1,6 +1,6 @@
 // Connexion Google (Google Identity Services, jeton côté navigateur).
 // Le jeton (valable ~1 h) est gardé localement pour ne pas redemander à chaque rechargement.
-import { GOOGLE_CLIENT_ID, GOOGLE_SCOPES } from './config.js';
+import { GOOGLE_CLIENT_ID, GOOGLE_SCOPES } from './config.js?v=202612211627';
 
 const TOKEN_KEY = 'vallee:token';
 let token = readToken();
