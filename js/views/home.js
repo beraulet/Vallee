@@ -1,14 +1,14 @@
-import { hasPainted, renderPainted, vignette, applyVignettes } from '../scene.js?v=202612211823';
-import { renderValley, seasonOf, momentOf } from '../valley.js?v=202612211823';
-import { get, day, update, updateDay, todayKey } from '../store.js?v=202612211823';
-import { applyAmbiance } from '../ambiance.js?v=202612211823';
-import { isConnected, connectHealth } from '../google.js?v=202612211823';
-import { HEALTH_SCOPES } from '../config.js?v=202612211823';
-import { todayEvents, quickAdd } from '../calendar.js?v=202612211823';
-import { openTasks, completeTask, addTask } from '../tasks.js?v=202612211823';
-import { jarSvg } from '../jar.js?v=202612211823';
-import { monthSummary } from './budget.js?v=202612211823';
-import { healthReady, healthExpired, syncHealth } from '../health.js?v=202612211823';
+import { hasPainted, isMobileScene, renderPainted, lightFireflies, vignette, applyVignettes } from '../scene.js?v=202612212046';
+import { renderValley, seasonOf, momentOf } from '../valley.js?v=202612212046';
+import { get, day, update, updateDay, todayKey } from '../store.js?v=202612212046';
+import { applyAmbiance } from '../ambiance.js?v=202612212046';
+import { isConnected, connectHealth } from '../google.js?v=202612212046';
+import { HEALTH_SCOPES } from '../config.js?v=202612212046';
+import { todayEvents, quickAdd } from '../calendar.js?v=202612212046';
+import { openTasks, completeTask, addTask } from '../tasks.js?v=202612212046';
+import { jarHtml } from '../jar.js?v=202612212046';
+import { monthSummary } from './budget.js?v=202612212046';
+import { healthReady, healthExpired, syncHealth } from '../health.js?v=202612212046';
 
 const SEASON_LABEL = { hiver: 'Hiver', printemps: 'Printemps', ete: 'Été', automne: 'Automne' };
 const STEP_GOAL = 8000;
@@ -46,7 +46,12 @@ export function paintValley() {
   const moment = ['matin', 'jour', 'soir', 'nuit'].includes(forced) ? forced : momentOf();
   document.documentElement.dataset.moment = moment;
   const aspect = innerWidth / innerHeight;
-  if (bg) bg.innerHTML = hasPainted() ? renderPainted({ moment, aspect }) : renderValley({ growth: growth(), season: seasonOf(), moment, aspect });
+  if (!bg) return;
+  if (!hasPainted()) { bg.innerHTML = renderValley({ growth: growth(), season: seasonOf(), moment, aspect }); return; }
+  // On ne redessine la scène que si l'image ou la lumière change, sinon les animations repartiraient à zéro
+  const key = `${moment}-${isMobileScene(aspect)}`;
+  if (bg.dataset.scene !== key) { bg.innerHTML = renderPainted({ moment, aspect }); bg.dataset.scene = key; }
+  lightFireflies(bg, growth());
 }
 
 /* ---------- Tuiles ---------- */
@@ -199,7 +204,7 @@ function budgetHtml() {
   const m = cache.budget;
   const eur = (n) => (Number(n) || 0).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
   let body;
-  if (!isConnected()) body = needsGoogle('ton budget');
+  if (!isConnected()) body = `<div class="tile--jar"><div class="jar-text">${needsGoogle('ton budget')}</div>${jarHtml(1)}</div>`;
   else if (!m) body = '<p class="tile-empty">Chargement…</p>';
   else {
     const pct = m.budget ? Math.min(100, (m.spent / m.budget) * 100) : 0;
@@ -210,7 +215,7 @@ function budgetHtml() {
           <p class="tile-sub">reste à vivre · ${eur(m.spent)} dépensés${m.budget ? ` sur ${eur(m.budget)}` : ''}</p>
           <div class="tile-foot"><div class="gauge ${m.budget && m.spent > m.budget ? 'over' : ''}"><span style="--v:${pct}%"></span></div></div>
         </div>
-        ${jarSvg(m.rate, { label: m.rate != null ? `Bocal rempli à ${Math.max(0, Math.round(m.rate * 100))} %` : 'Bocal vide' })}
+        ${jarHtml(m.rate, { label: m.rate != null ? `Bocal rempli à ${Math.max(0, Math.round(m.rate * 100))} %` : 'Bocal vide' })}
       </div>`;
   }
   return `<div class="tile-head"><h2 class="tile-title">Budget du mois</h2><a class="tile-meta" href="#/budget">ouvrir</a></div>${body}`;
@@ -281,8 +286,8 @@ export function renderHome(el) {
     <article class="tile" data-tint="sage" data-tile="steps" ${vignette('pas')} style="--w:3; --h:2; --w-md:6"></article>
     <article class="tile" data-tint="jade" data-tile="agenda" ${vignette('agenda')} style="--w:6; --h:3; --w-md:6"></article>
     <article class="tile" data-tint="blossom" data-tile="tasks" ${vignette('taches')} style="--w:6; --h:3; --w-md:6"></article>
-    <article class="tile" data-tint="persimmon" data-secondary data-tile="budget" ${vignette('budget')} style="--w:6; --h:2; --w-md:3"></article>
-    <article class="tile" data-tint="plum" data-secondary style="--w:6; --h:2; --w-md:3">
+    <article class="tile" data-tint="persimmon" data-secondary data-tile="budget" style="--w:6; --h:2; --w-md:3"></article>
+    <article class="tile" data-tint="plum" data-secondary ${vignette('cuisine')} style="--w:6; --h:2; --w-md:3">
       <div class="tile-head"><h2 class="tile-title">Au menu</h2><a class="tile-meta" href="#/cuisine">ouvrir</a></div>
       <p class="tile-empty">Le plat prévu ce soir (étape 4).</p>
     </article>

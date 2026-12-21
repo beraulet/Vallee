@@ -1,6 +1,6 @@
 // L'ambiance du dashboard suit la nuit passée.
 // clair = bonne nuit, doux = nuit moyenne, brume = nuit courte (réconfortant, allégé).
-import { day } from './store.js?v=202612211823';
+import { day } from './store.js?v=202612212046';
 
 const LABELS = {
   clair: 'Ciel clair',

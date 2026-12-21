@@ -1,10 +1,10 @@
-import { renderHome, paintValley, refreshHome } from './views/home.js?v=202612211823';
-import { renderBudget } from './views/budget.js?v=202612211823';
-import { renderCuisine } from './views/cuisine.js?v=202612211823';
-import { applyAmbiance } from './ambiance.js?v=202612211823';
-import { connect, isConfigured, isConnected, wasConnected, onAuthChange } from './google.js?v=202612211823';
-import { pull, startAutoSave, onSyncStatus } from './drive.js?v=202612211823';
-import { subscribe } from './store.js?v=202612211823';
+import { renderHome, paintValley, refreshHome } from './views/home.js?v=202612212046';
+import { renderBudget } from './views/budget.js?v=202612212046';
+import { renderCuisine } from './views/cuisine.js?v=202612212046';
+import { applyAmbiance } from './ambiance.js?v=202612212046';
+import { connect, isConfigured, isConnected, wasConnected, onAuthChange } from './google.js?v=202612212046';
+import { pull, startAutoSave, onSyncStatus } from './drive.js?v=202612212046';
+import { subscribe } from './store.js?v=202612212046';
 
 const ROUTES = { accueil: renderHome, budget: renderBudget, cuisine: renderCuisine };
 const currentRoute = () => location.hash.replace('#/', '') || 'accueil';

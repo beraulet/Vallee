@@ -205,16 +205,13 @@ select.field { appearance: none; background-image: linear-gradient(45deg, transp
 .tile--jar { flex-direction: row; align-items: stretch; gap: 14px; }
 div.tile--jar { display: flex; flex: 1; }
 .jar-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-.jar { width: clamp(58px, 6vw, 78px); flex: none; align-self: flex-end; overflow: visible; }
-.jar-glass { fill: color-mix(in oklab, #fff 35%, transparent); stroke: color-mix(in oklab, var(--ink-2) 35%, transparent); stroke-width: 1.4; }
-.jar-lid { fill: color-mix(in oklab, var(--terracotta) 70%, var(--paper-2)); }
-.jar-shine { stroke: #fff; stroke-opacity: .65; stroke-width: 2; stroke-linecap: round; }
-.coin { stroke: color-mix(in oklab, #9a6f3a 45%, transparent); stroke-width: .6; animation: coin-in .5s var(--ease) both; }
-.coin-0 { fill: var(--honey); }
-.coin-1 { fill: color-mix(in oklab, var(--honey) 75%, var(--persimmon)); }
-.coin-2 { fill: color-mix(in oklab, var(--honey) 80%, #fff); }
-@keyframes coin-in { from { opacity: 0; transform: translateY(-14px); } }
-@media (prefers-reduced-motion: reduce) { .coin { animation: none; } }
+.jar { position: relative; width: clamp(92px, 9vw, 128px); aspect-ratio: 360 / 473; flex: none; align-self: flex-end; }
+.jar-glass { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* L'intérieur du verre : les pièces glissent vers le fond quand le bocal se vide */
+.jar-inside { position: absolute; left: 14.5%; right: 15.5%; top: 40%; bottom: 13.5%; overflow: hidden; border-radius: 0 0 16% 16% / 0 0 22% 22%; }
+.jar-coins { position: absolute; left: -20.7%; top: -86%; width: 142.9%; height: 215%; transform: translateY(calc(var(--empty) * .4)); animation: coins-in 1.4s var(--ease) both; }
+@keyframes coins-in { from { transform: translateY(40%); } }
+@media (prefers-reduced-motion: reduce) { .jar-coins { animation: none; } }
 
 /* ================= DA « livre de contes » ================= */
 .tile {
@@ -244,12 +241,17 @@ div.tile--jar { display: flex; flex: 1; }
 .field-big { font-weight: 600; }
 .cat-gap.is-over, .tile-error { color: #8f4a33; }
 
-/* Vignettes illustrées des modules (images dans assets/vignettes) */
-.tile[data-vignette] {
-  background:
-    var(--vignette) right -10px bottom -10px / clamp(96px, 28%, 150px) no-repeat,
-    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='p'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='4'/><feColorMatrix values='0 0 0 0 .42  0 0 0 0 .33  0 0 0 0 .22  0 0 0 .18 0'/></filter><rect width='100%' height='100%' filter='url(%23p)'/></svg>"),
-    radial-gradient(140% 100% at 50% 0%, rgba(255, 250, 236, .55), transparent 70%),
-    var(--surface);
-}
+/* Vignettes illustrées des modules : posées en haut à droite, le contenu passe dessous ou à côté */
+.tile[data-vignette] { --vig: clamp(92px, 8.5vw, 116px); }
+.tile[data-vignette] .tile-head { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 2px; min-height: calc(var(--vig) - 14px); padding-right: calc(var(--vig) + 8px); }
+.tile[data-vignette] > .tile-head::after { content: ""; position: absolute; top: 12px; right: 14px; width: var(--vig); height: var(--vig); background: var(--vignette) center / contain no-repeat; pointer-events: none; }
+/* Tuiles à grand chiffre : il se place à gauche de l'image */
+.tile[data-tile="sleep"], .tile[data-tile="steps"] { --vig: clamp(104px, 9.5vw, 132px); }
+.tile[data-tile="sleep"] .tile-head, .tile[data-tile="steps"] .tile-head { min-height: 0; }
+.tile[data-tile="sleep"] .tile-big, .tile[data-tile="steps"] .tile-big, .tile[data-tile="sleep"] .tile-sub { padding-right: calc(var(--vig) + 4px); }
+
+/* Accueil : on laisse voir la chaumière avant les tuiles */
+.home .hero { min-height: clamp(230px, 40vh, 460px); }
 .tile-big, .month-title, .field-big { font-variant-numeric: lining-nums; }
+.tile[data-tile="steps"] { --vig: 104px; }
+.tile[data-tile="steps"] .tile-big, .tile[data-tile="sleep"] .tile-big { white-space: nowrap; }
