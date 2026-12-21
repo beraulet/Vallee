@@ -1,10 +1,13 @@
-import { renderHome, paintValley } from './views/home.js';
+import { renderHome, paintValley, refreshHome } from './views/home.js';
 import { renderBudget } from './views/budget.js';
 import { renderCuisine } from './views/cuisine.js';
 import { applyAmbiance } from './ambiance.js';
-import { connect, isConfigured, isConnected } from './google.js';
+import { connect, isConfigured, isConnected, wasConnected, onAuthChange } from './google.js';
+import { pull, startAutoSave, onSyncStatus } from './drive.js';
+import { subscribe } from './store.js';
 
 const ROUTES = { accueil: renderHome, budget: renderBudget, cuisine: renderCuisine };
+const currentRoute = () => location.hash.replace('#/', '') || 'accueil';
 
 function header() {
   const now = new Date();
@@ -16,7 +19,7 @@ function header() {
 }
 
 function route() {
-  const name = location.hash.replace('#/', '') || 'accueil';
+  const name = currentRoute();
   const render = ROUTES[name] || renderHome;
   const view = document.getElementById('view');
   view.classList.remove('view-enter'); void view.offsetWidth; view.classList.add('view-enter');
@@ -26,17 +29,26 @@ function route() {
   });
 }
 
+const SYNC_LABEL = { syncing: 'Synchro…', saving: 'Enregistrement…', saved: 'Synchronisé', error: 'Synchro en pause', idle: '' };
+
 function authButton() {
   const btn = document.getElementById('auth-btn');
+  let sync = 'idle';
   const paint = () => {
-    btn.innerHTML = isConnected() ? 'Connecté' : 'Connexion<span class="long"> Google</span>';
+    if (isConnected()) btn.innerHTML = `<span class="sync-dot ${sync}"></span>${SYNC_LABEL[sync] || 'Connecté'}`;
+    else btn.innerHTML = wasConnected() ? 'Reconnecter<span class="long"> Google</span>' : 'Connexion<span class="long"> Google</span>';
     btn.classList.toggle('is-connected', isConnected());
   };
   btn.addEventListener('click', async () => {
-    if (!isConfigured()) { btn.textContent = 'Google pas encore configuré'; setTimeout(paint, 2500); return; }
+    if (!isConfigured()) return;
+    if (isConnected()) { pull(); refreshHome(); return; }
     try { await connect(); } catch (e) { console.warn(e); }
-    paint();
   });
+  onAuthChange(async (ok) => {
+    paint();
+    if (ok) { await pull(); refreshHome(); }
+  });
+  onSyncStatus((s) => { sync = s; paint(); });
   paint();
 }
 
@@ -44,8 +56,14 @@ header();
 applyAmbiance();
 paintValley();
 authButton();
+startAutoSave();
+
+// Données remplacées par une version plus récente du Drive : on redessine
+subscribe((_, { replaced } = {}) => { if (replaced) { applyAmbiance(); route(); } });
+
 window.addEventListener('hashchange', route);
 route();
+if (isConnected()) pull();
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js');

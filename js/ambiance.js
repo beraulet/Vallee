@@ -10,10 +10,11 @@ const LABELS = {
 
 export function ambianceFor({ sleepMin, sleepScore } = {}) {
   if (sleepMin == null && sleepScore == null) return 'clair';
-  const h = (sleepMin ?? 450) / 60;
-  const s = sleepScore ?? 75;
-  if (h < 6 || s < 60) return 'brume';
-  if (h >= 7 && s >= 80) return 'clair';
+  if (sleepMin == null) return sleepScore >= 80 ? 'clair' : sleepScore < 60 ? 'brume' : 'doux';
+  const h = sleepMin / 60;
+  if (sleepScore == null) return h >= 7 ? 'clair' : h < 6 ? 'brume' : 'doux';
+  if (h < 6 || sleepScore < 60) return 'brume';
+  if (h >= 7 && sleepScore >= 80) return 'clair';
   return 'doux';
 }
 

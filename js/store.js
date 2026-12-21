@@ -1,10 +1,10 @@
-// Stockage local (cache hors-ligne). La synchronisation Drive se branchera dessus.
+// Données de l'app : cache local (hors-ligne) + synchronisation dans ton Google Drive.
 const KEY = 'vallee:v1';
 
 const defaults = () => ({
   days: {},            // 'YYYY-MM-DD' -> { sleepMin, sleepScore, steps, habits: { id: true } }
   habits: [
-    { id: 'eau-matin', label: "Boire de l'eau au réveil", kind: 'check' },
+    { id: 'eau-matin', label: "Boire de l'eau au réveil" },
   ],
   updatedAt: 0,
 });
@@ -17,6 +17,8 @@ function load() {
   catch { return defaults(); }
 }
 
+function persist() { localStorage.setItem(KEY, JSON.stringify(state)); }
+
 export const todayKey = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
@@ -26,18 +28,27 @@ export function day(key = todayKey()) {
   return state.days[key] || { habits: {} };
 }
 
-export function update(mutator) {
+// silent : vient d'une source externe (montre), ne compte pas comme une modif à pousser en priorité
+export function update(mutator, { silent = false } = {}) {
   mutator(state);
-  state.updatedAt = Date.now();
-  localStorage.setItem(KEY, JSON.stringify(state));
-  listeners.forEach((fn) => fn(state));
+  if (!silent) state.updatedAt = Date.now();
+  persist();
+  listeners.forEach((fn) => fn(state, { silent }));
 }
 
-export function updateDay(mutator, key = todayKey()) {
+export function updateDay(mutator, key = todayKey(), opts) {
   update((s) => {
     s.days[key] ||= { habits: {} };
+    s.days[key].habits ||= {};
     mutator(s.days[key]);
-  });
+  }, opts);
+}
+
+// Remplace tout l'état (données plus récentes venues du Drive)
+export function replace(next) {
+  state = { ...defaults(), ...next };
+  persist();
+  listeners.forEach((fn) => fn(state, { silent: true, replaced: true }));
 }
 
 export function subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }

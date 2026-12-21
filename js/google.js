@@ -1,8 +1,20 @@
 // Connexion Google (Google Identity Services, jeton côté navigateur).
+// Le jeton (valable ~1 h) est gardé localement pour ne pas redemander à chaque rechargement.
 import { GOOGLE_CLIENT_ID, GOOGLE_SCOPES } from './config.js';
 
-let token = null;
+const TOKEN_KEY = 'vallee:token';
+let token = readToken();
 let client = null;
+const listeners = new Set();
+
+function readToken() {
+  try { return JSON.parse(localStorage.getItem(TOKEN_KEY)) || null; } catch { return null; }
+}
+function saveToken(t) {
+  token = t;
+  if (t) localStorage.setItem(TOKEN_KEY, JSON.stringify(t)); else localStorage.removeItem(TOKEN_KEY);
+  listeners.forEach((fn) => fn(isConnected()));
+}
 
 function loadGis() {
   return new Promise((resolve, reject) => {
@@ -15,32 +27,48 @@ function loadGis() {
 }
 
 export const isConfigured = () => Boolean(GOOGLE_CLIENT_ID);
-export const isConnected = () => Boolean(token && token.expiresAt > Date.now());
+// Connecté = jeton valide ET toutes les autorisations de base accordées
+export const isConnected = () => Boolean(token && token.expiresAt > Date.now() && GOOGLE_SCOPES.every((s) => token.scopes?.includes(s)));
+export const wasConnected = () => Boolean(token);
+export const hasScopes = (scopes) => isConnected() && scopes.every((s) => token.scopes?.includes(s));
+export const onAuthChange = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
 
-export async function connect() {
+// À appeler depuis un clic (sinon le navigateur bloque la fenêtre Google).
+export async function connect(extraScopes = []) {
   if (!isConfigured()) throw new Error('not-configured');
   await loadGis();
+  const wanted = [...new Set([...GOOGLE_SCOPES, ...(token?.scopes || []), ...extraScopes])];
   return new Promise((resolve, reject) => {
-    client ||= google.accounts.oauth2.initTokenClient({
-      client_id: GOOGLE_CLIENT_ID,
-      scope: GOOGLE_SCOPES,
-      callback: () => {},
-    });
+    client ||= google.accounts.oauth2.initTokenClient({ client_id: GOOGLE_CLIENT_ID, scope: '', callback: () => {} });
     client.callback = (resp) => {
       if (resp.error) return reject(resp);
-      token = { value: resp.access_token, expiresAt: Date.now() + (resp.expires_in - 60) * 1000 };
+      saveToken({
+        value: resp.access_token,
+        expiresAt: Date.now() + (Number(resp.expires_in) - 60) * 1000,
+        scopes: (resp.scope || '').split(' '),
+      });
       resolve(token);
     };
-    client.requestAccessToken({ prompt: token ? '' : 'consent' });
+    client.error_callback = (err) => reject(err);
+    client.requestAccessToken({ scope: wanted.join(' '), include_granted_scopes: true, prompt: '' });
   });
 }
 
+export function disconnect() { saveToken(null); }
+
 export async function api(url, init = {}) {
-  if (!isConnected()) await connect();
+  if (!isConnected()) throw new Error('not-connected');
   const res = await fetch(url, {
     ...init,
-    headers: { ...(init.headers || {}), Authorization: `Bearer ${token.value}` },
+    headers: { Accept: 'application/json', ...(init.headers || {}), Authorization: `Bearer ${token.value}` },
   });
-  if (!res.ok) throw new Error(`Google API ${res.status}`);
-  return res.status === 204 ? null : res.json();
+  if (res.status === 401) { saveToken({ ...token, expiresAt: 0 }); throw new Error('expired'); }
+  if (!res.ok) {
+    const body = await res.text().catch(() => '');
+    const err = new Error(`Google API ${res.status}`); err.status = res.status; err.body = body;
+    throw err;
+  }
+  if (res.status === 204) return null;
+  const type = res.headers.get('content-type') || '';
+  return type.includes('json') ? res.json() : res.text();
 }
