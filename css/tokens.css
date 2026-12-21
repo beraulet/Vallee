@@ -1,0 +1,95 @@
+/* Palette : pastels naturels légèrement désaturés, inspirés d'un paysage peint à l'encre */
+:root {
+  /* Papier & encre */
+  --paper-0: #fbf7ec;
+  --paper-1: #f6efdc;
+  --paper-2: #ece2c8;
+  --ink-1: #4a3f35;
+  --ink-2: #74675a;
+  --ink-3: #a3968a;
+
+  /* Nature */
+  --sage: #a8bf98;
+  --sage-deep: #7f9c73;
+  --jade: #78ab9f;
+  --jade-deep: #4f857a;
+  --river: #9cc6cc;
+  --mist-blue: #8ea6c2;
+  --roof-blue: #6f8fb5;
+  --persimmon: #e59d63;
+  --terracotta: #d98c72;
+  --blossom: #e8b3ad;
+  --honey: #e9c77f;
+  --plum: #b79ab8;
+
+  /* Rôles */
+  --bg: var(--paper-1);
+  --surface: rgba(255, 252, 244, 0.66);
+  --surface-solid: #fffaf0;
+  --surface-line: rgba(116, 103, 90, 0.12);
+  --text: var(--ink-1);
+  --text-soft: var(--ink-2);
+  --text-faint: var(--ink-3);
+  --accent: var(--jade-deep);
+  --accent-soft: color-mix(in oklab, var(--jade) 22%, transparent);
+  --warn: var(--terracotta);
+  --good: var(--sage-deep);
+
+  /* Ciel (piloté par l'ambiance) */
+  --sky-top: #f8f1d8;
+  --sky-bottom: #fbf7ec;
+  --scene-saturation: 1;
+  --scene-brightness: 1;
+  --mist-opacity: 0.15;
+  --sun-opacity: 0.9;
+
+  /* Forme */
+  --radius-lg: 28px;
+  --radius-md: 20px;
+  --radius-sm: 12px;
+  --gap: clamp(10px, 1.6vw, 18px);
+  --shadow-soft: 0 1px 0 rgba(255,255,255,.7) inset, 0 10px 30px -12px rgba(92, 72, 50, .22), 0 2px 6px -2px rgba(92, 72, 50, .10);
+  --shadow-lift: 0 1px 0 rgba(255,255,255,.8) inset, 0 18px 40px -14px rgba(92, 72, 50, .28);
+
+  --font-display: "Fraunces", Georgia, serif;
+  --font-body: "Nunito Sans", system-ui, sans-serif;
+
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --slow: 1.6s;
+}
+
+/* Bonne nuit : lumière claire du matin */
+[data-ambiance="clair"] {
+  --sky-top: #f7eecd;
+  --sky-bottom: #fbf7ec;
+  --scene-saturation: 0.88;
+  --scene-brightness: 1.02;
+  --mist-opacity: 0.25;
+  --sun-opacity: 0.95;
+}
+
+/* Nuit moyenne : douce, un peu voilée */
+[data-ambiance="doux"] {
+  --sky-top: #efe9da;
+  --sky-bottom: #f8f3e8;
+  --scene-saturation: 0.78;
+  --scene-brightness: 1.01;
+  --mist-opacity: 0.42;
+  --sun-opacity: 0.6;
+}
+
+/* Nuit courte : brume réconfortante, tons feutrés et chauds (jamais gris) */
+[data-ambiance="brume"] {
+  --sky-top: #eee3da;
+  --sky-bottom: #f7efe6;
+  --surface: rgba(255, 249, 242, 0.78);
+  --scene-saturation: 0.7;
+  --scene-brightness: 1.03;
+  --mist-opacity: 0.6;
+  --sun-opacity: 0.35;
+  --accent: #a77a6b;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --slow: 0s; }
+}
