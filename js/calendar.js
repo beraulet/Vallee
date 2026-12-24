@@ -1,5 +1,5 @@
 // Google Agenda : événements du jour (tous les agendas affichés) + ajout rapide.
-import { api } from './google.js?v=202612240824';
+import { api } from './google.js?v=202612240833';
 
 const BASE = 'https://www.googleapis.com/calendar/v3';
 

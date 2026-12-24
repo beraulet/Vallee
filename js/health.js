@@ -1,7 +1,7 @@
 // Google Health (Pixel Watch) : pas du jour et sommeil de la nuit.
-import { healthApi as api, healthConnected, healthWasConnected } from './google.js?v=202612240824';
-import { HEALTH_SCOPES } from './config.js?v=202612240824';
-import { updateDay, todayKey } from './store.js?v=202612240824';
+import { healthApi as api, healthConnected, healthWasConnected } from './google.js?v=202612240833';
+import { HEALTH_SCOPES } from './config.js?v=202612240833';
+import { updateDay, todayKey } from './store.js?v=202612240833';
 
 const BASE = 'https://health.googleapis.com/v4/users/me';
 const civil = (d) => ({
@@ -27,13 +27,22 @@ async function lastNight(today) {
   const filter = `sleep.interval.civil_end_time >= "${todayKey(y)}"`;
   const r = await api(`${BASE}/dataTypes/sleep/dataPoints?filter=${encodeURIComponent(filter)}&pageSize=25`);
   const key = todayKey(today);
-  // La nuit = la plus longue session qui se termine aujourd'hui
+  // La nuit = la session principale (sinon la plus longue) qui se termine aujourd'hui.
+  // Google renvoie l'heure de fin en UTC (endTime) : on la ramène à la date locale.
+  const endKey = (s) => {
+    const civ = s.interval?.civilEndTime?.date;
+    if (civ) return toKey(civ);
+    const t = s.interval?.endTime;
+    return t ? todayKey(new Date(t)) : '';
+  };
   const sessions = (r.dataPoints || [])
     .map((p) => p.sleep)
-    .filter((s) => s?.summary && String(s.interval?.civilEndTime?.date ? toKey(s.interval.civilEndTime.date) : '') === key);
+    .filter((s) => s?.summary && endKey(s) === key);
+  const main = sessions.filter((s) => s.metadata?.mainSleep);
+  if (main.length) sessions.splice(0, sessions.length, ...main);
   if (!sessions.length) return null;
   const best = sessions.reduce((a, b) => (Number(b.summary.minutesAsleep) > Number(a.summary.minutesAsleep) ? b : a));
-  const stages = Object.fromEntries((best.summary.stagesSummary || []).map((s) => [s.type, Number(s.minutes || 0)]));
+  const stages = Object.fromEntries((best.summary.stagesSummary || []).map((s) => [String(s.type).toUpperCase(), Number(s.minutes || 0)]));
   return { minutes: Number(best.summary.minutesAsleep), deep: stages.DEEP, rem: stages.REM };
 }
 
