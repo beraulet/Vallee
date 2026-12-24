@@ -1,7 +1,7 @@
 // Google Health (Pixel Watch) : pas du jour et sommeil de la nuit.
-import { healthApi as api, healthConnected, healthWasConnected } from './google.js?v=202612240833';
-import { HEALTH_SCOPES } from './config.js?v=202612240833';
-import { updateDay, todayKey } from './store.js?v=202612240833';
+import { healthApi as api, healthConnected, healthWasConnected } from './google.js?v=202612240848';
+import { HEALTH_SCOPES } from './config.js?v=202612240848';
+import { updateDay, todayKey } from './store.js?v=202612240848';
 
 const BASE = 'https://health.googleapis.com/v4/users/me';
 const civil = (d) => ({
@@ -12,38 +12,63 @@ const civil = (d) => ({
 export const healthReady = () => healthConnected(HEALTH_SCOPES);
 export const healthExpired = () => healthWasConnected() && !healthReady();
 
-async function steps(today) {
-  const end = new Date(today); end.setDate(end.getDate() + 1);
+// Pas par jour sur une période (max 90 jours côté Google) -> { 'YYYY-MM-DD': pas }
+async function stepsRange(from, days) {
+  const end = new Date(from); end.setDate(end.getDate() + days);
   const r = await api(`${BASE}/dataTypes/steps/dataPoints:dailyRollUp`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ range: { start: civil(today), end: civil(end) }, windowSizeDays: 1 }),
+    body: JSON.stringify({ range: { start: civil(from), end: civil(end) }, windowSizeDays: 1 }),
   });
-  const p = r.rollupDataPoints?.[0];
-  return p ? Number(p.steps?.countSum ?? 0) : null;
+  const out = {};
+  (r.rollupDataPoints || []).forEach((p, i) => {
+    const d = p.civilStartTime?.date;
+    const key = d ? toKey(d) : todayKey(new Date(from.getFullYear(), from.getMonth(), from.getDate() + i));
+    out[key] = Number(p.steps?.countSum ?? 0);
+  });
+  return out;
 }
 
-async function lastNight(today) {
-  const y = new Date(today); y.setDate(y.getDate() - 1);
-  const filter = `sleep.interval.civil_end_time >= "${todayKey(y)}"`;
-  const r = await api(`${BASE}/dataTypes/sleep/dataPoints?filter=${encodeURIComponent(filter)}&pageSize=25`);
-  const key = todayKey(today);
-  // La nuit = la session principale (sinon la plus longue) qui se termine aujourd'hui.
+// Nuits depuis une date -> { 'YYYY-MM-DD' (jour du réveil): { minutes, deep, rem, start, end } }
+async function nightsSince(from) {
+  const filter = `sleep.interval.civil_end_time >= "${todayKey(from)}"`;
+  const all = [];
+  let token = '';
+  for (let page = 0; page < 8; page++) {
+    const r = await api(`${BASE}/dataTypes/sleep/dataPoints?filter=${encodeURIComponent(filter)}&pageSize=25${token ? `&pageToken=${encodeURIComponent(token)}` : ''}`);
+    all.push(...(r.dataPoints || []).map((p) => p.sleep).filter((x) => x?.summary));
+    token = r.nextPageToken;
+    if (!token) break;
+  }
   // Google renvoie l'heure de fin en UTC (endTime) : on la ramène à la date locale.
-  const endKey = (s) => {
-    const civ = s.interval?.civilEndTime?.date;
+  const endKey = (x) => {
+    const civ = x.interval?.civilEndTime?.date;
     if (civ) return toKey(civ);
-    const t = s.interval?.endTime;
-    return t ? todayKey(new Date(t)) : '';
+    return x.interval?.endTime ? todayKey(new Date(x.interval.endTime)) : '';
   };
-  const sessions = (r.dataPoints || [])
-    .map((p) => p.sleep)
-    .filter((s) => s?.summary && endKey(s) === key);
-  const main = sessions.filter((s) => s.metadata?.mainSleep);
-  if (main.length) sessions.splice(0, sessions.length, ...main);
-  if (!sessions.length) return null;
-  const best = sessions.reduce((a, b) => (Number(b.summary.minutesAsleep) > Number(a.summary.minutesAsleep) ? b : a));
-  const stages = Object.fromEntries((best.summary.stagesSummary || []).map((s) => [String(s.type).toUpperCase(), Number(s.minutes || 0)]));
-  return { minutes: Number(best.summary.minutesAsleep), deep: stages.DEEP, rem: stages.REM };
+  const byDay = {};
+  all.forEach((x) => { const k = endKey(x); if (k) (byDay[k] ||= []).push(x); });
+  const out = {};
+  for (const [k, list] of Object.entries(byDay)) {
+    // La nuit = la session principale (sinon la plus longue), sans les siestes
+    const main = list.filter((x) => x.metadata?.mainSleep);
+    const pool = main.length ? main : list;
+    const best = pool.reduce((a, b) => (Number(b.summary.minutesAsleep) > Number(a.summary.minutesAsleep) ? b : a));
+    const stages = Object.fromEntries((best.summary.stagesSummary || []).map((st) => [String(st.type).toUpperCase(), Number(st.minutes || 0)]));
+    out[k] = {
+      minutes: Number(best.summary.minutesAsleep), deep: stages.DEEP, rem: stages.REM,
+      start: best.interval?.startTime || null, end: best.interval?.endTime || null,
+    };
+  }
+  return out;
+}
+
+function storeNight(key, n) {
+  updateDay((d) => {
+    // On ne remplace pas une saisie manuelle
+    if (d.sleepManual) return;
+    d.sleepMin = n.minutes; d.sleepDeep = n.deep; d.sleepRem = n.rem;
+    d.sleepStart = n.start; d.sleepEnd = n.end;
+  }, key, { silent: true });
 }
 
 // Message renvoyé par Google, pour comprendre un refus
@@ -59,15 +84,33 @@ export async function syncHealth() {
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const out = { ok: true };
   try {
-    const s = await steps(today);
+    const s = (await stepsRange(today, 1))[todayKey(today)];
     if (s != null) updateDay((d) => { d.steps = s; }, todayKey(today), { silent: true });
   } catch (e) { out.ok = false; out.stepsError = e.status || e.message; out.detail = detail(e); }
   try {
-    const n = await lastNight(today);
-    if (n) updateDay((d) => {
-      // On ne remplace pas une saisie manuelle
-      if (!d.sleepManual) { d.sleepMin = n.minutes; d.sleepDeep = n.deep; d.sleepRem = n.rem; }
-    }, todayKey(today), { silent: true });
+    const y = new Date(today); y.setDate(y.getDate() - 1);
+    const n = (await nightsSince(y))[todayKey(today)];
+    if (n) storeNight(todayKey(today), n);
   } catch (e) { out.ok = false; out.sleepError = e.status || e.message; out.detail ||= detail(e); }
+  return out;
+}
+
+// Historique des 30 derniers jours (une fois toutes les 6 h au plus)
+const HIST_KEY = 'vallee:healthHistoryAt';
+export async function syncHistory({ force = false } = {}) {
+  if (!healthReady()) return { ok: false, reason: 'scopes' };
+  if (!force && Date.now() - Number(localStorage.getItem(HIST_KEY) || 0) < 6 * 3600e3) return { ok: true, skipped: true };
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const from = new Date(today); from.setDate(from.getDate() - 30);
+  const out = { ok: true };
+  try {
+    const st = await stepsRange(from, 31);
+    for (const [k, v] of Object.entries(st)) updateDay((d) => { d.steps = v; }, k, { silent: true });
+  } catch (e) { out.ok = false; out.detail = detail(e); }
+  try {
+    const nights = await nightsSince(from);
+    for (const [k, n] of Object.entries(nights)) storeNight(k, n);
+  } catch (e) { out.ok = false; out.detail ||= detail(e); }
+  if (out.ok) localStorage.setItem(HIST_KEY, String(Date.now()));
   return out;
 }

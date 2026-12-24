@@ -1,12 +1,13 @@
-import { renderHome, paintValley, refreshHome } from './views/home.js?v=202612240833';
-import { renderBudget } from './views/budget.js?v=202612240833';
-import { renderCuisine } from './views/cuisine.js?v=202612240833';
-import { applyAmbiance } from './ambiance.js?v=202612240833';
-import { connect, isConfigured, isConnected, wasConnected, onAuthChange } from './google.js?v=202612240833';
-import { pull, startAutoSave, onSyncStatus } from './drive.js?v=202612240833';
-import { subscribe } from './store.js?v=202612240833';
+import { renderHome, paintValley, refreshHome } from './views/home.js?v=202612240848';
+import { renderBudget } from './views/budget.js?v=202612240848';
+import { renderAlmanach } from './views/almanach.js?v=202612240848';
+import { renderCuisine } from './views/cuisine.js?v=202612240848';
+import { applyAmbiance } from './ambiance.js?v=202612240848';
+import { connect, isConfigured, isConnected, wasConnected, onAuthChange } from './google.js?v=202612240848';
+import { pull, startAutoSave, onSyncStatus } from './drive.js?v=202612240848';
+import { subscribe } from './store.js?v=202612240848';
 
-const ROUTES = { accueil: renderHome, budget: renderBudget, cuisine: renderCuisine };
+const ROUTES = { accueil: renderHome, almanach: renderAlmanach, budget: renderBudget, cuisine: renderCuisine };
 const currentRoute = () => location.hash.replace('#/', '') || 'accueil';
 
 function header() {
