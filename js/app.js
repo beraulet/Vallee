@@ -1,10 +1,10 @@
-import { renderHome, paintValley, refreshHome } from './views/home.js?v=202612240816';
-import { renderBudget } from './views/budget.js?v=202612240816';
-import { renderCuisine } from './views/cuisine.js?v=202612240816';
-import { applyAmbiance } from './ambiance.js?v=202612240816';
-import { connect, isConfigured, isConnected, wasConnected, onAuthChange } from './google.js?v=202612240816';
-import { pull, startAutoSave, onSyncStatus } from './drive.js?v=202612240816';
-import { subscribe } from './store.js?v=202612240816';
+import { renderHome, paintValley, refreshHome } from './views/home.js?v=202612240824';
+import { renderBudget } from './views/budget.js?v=202612240824';
+import { renderCuisine } from './views/cuisine.js?v=202612240824';
+import { applyAmbiance } from './ambiance.js?v=202612240824';
+import { connect, isConfigured, isConnected, wasConnected, onAuthChange } from './google.js?v=202612240824';
+import { pull, startAutoSave, onSyncStatus } from './drive.js?v=202612240824';
+import { subscribe } from './store.js?v=202612240824';
 
 const ROUTES = { accueil: renderHome, budget: renderBudget, cuisine: renderCuisine };
 const currentRoute = () => location.hash.replace('#/', '') || 'accueil';
@@ -42,7 +42,12 @@ function authButton() {
   btn.addEventListener('click', async () => {
     if (!isConfigured()) return;
     if (isConnected()) { pull(); refreshHome(); return; }
-    try { await connect(); } catch (e) { console.warn(e); }
+    try { await connect(); } catch (e) {
+      console.warn(e);
+      const why = e?.type || e?.error || e?.message || String(e);
+      btn.textContent = `Échec : ${why}`;
+      setTimeout(paint, 8000);
+    }
   });
   onAuthChange(async (ok) => {
     paint();
