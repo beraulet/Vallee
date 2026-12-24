@@ -3,7 +3,7 @@ export const GOOGLE_CLIENT_ID = '720374652842-qal2belmlq8fnn9eth8rql76speli2v8.a
 
 // Relais de connexion durable (Cloudflare Worker, voir worker/token-broker.js).
 // Vide = connexion classique qui expire au bout d'une heure.
-export const TOKEN_BROKER_URL = '';
+export const TOKEN_BROKER_URL = 'https://vallee-auth.rauletberenger.workers.dev';
 
 // Accès de base : Drive (fichiers créés par l'app seulement), agenda, tâches.
 export const GOOGLE_SCOPES = [
