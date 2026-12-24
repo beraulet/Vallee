@@ -1,6 +1,6 @@
 // Connexion Google (Google Identity Services, jeton côté navigateur).
 // Le jeton (valable ~1 h) est gardé localement pour ne pas redemander à chaque rechargement.
-import { GOOGLE_CLIENT_ID, GOOGLE_SCOPES, HEALTH_SCOPES, TOKEN_BROKER_URL } from './config.js?v=202612240848';
+import { GOOGLE_CLIENT_ID, GOOGLE_SCOPES, HEALTH_SCOPES, HEART_SCOPES, TOKEN_BROKER_URL } from './config.js?v=202612241013';
 
 const TOKEN_KEY = 'vallee:token';
 let token = readToken();
@@ -36,6 +36,7 @@ const fresh = { base: null, health: null };
 const pending = {};
 
 export const brokerMode = () => Boolean(BROKER);
+export const hasHealthScope = (scope) => Boolean(BROKER ? sealed?.scopes?.includes(scope) : healthToken?.scopes?.includes(scope));
 
 function saveSealed(v) {
   sealed = v;
@@ -51,7 +52,11 @@ async function brokerToken(kind) {
     try {
       const res = await fetch(`${BROKER}/token`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sealed: sealed?.value, kind }),
+        body: JSON.stringify({
+          sealed: sealed?.value, kind,
+          // Jeton santé : toutes les autorisations Google Health accordées
+          scopes: kind === 'health' ? (sealed?.scopes || []).filter((x) => x.includes('googlehealth')) : undefined,
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (res.status === 401) { saveSealed(null); throw new Error('expired'); }
@@ -68,7 +73,7 @@ async function brokerConnect() {
   const code = await new Promise((resolve, reject) => {
     const c = google.accounts.oauth2.initCodeClient({
       client_id: GOOGLE_CLIENT_ID,
-      scope: [...GOOGLE_SCOPES, ...HEALTH_SCOPES].join(' '),
+      scope: [...GOOGLE_SCOPES, ...HEALTH_SCOPES, ...HEART_SCOPES].join(' '),
       ux_mode: 'popup',
       // « consent » garantit que Google renvoie un refresh token
       prompt: 'consent',

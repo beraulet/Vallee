@@ -1,7 +1,7 @@
 // Google Health (Pixel Watch) : pas du jour et sommeil de la nuit.
-import { healthApi as api, healthConnected, healthWasConnected } from './google.js?v=202612240848';
-import { HEALTH_SCOPES } from './config.js?v=202612240848';
-import { updateDay, todayKey } from './store.js?v=202612240848';
+import { healthApi as api, healthConnected, healthWasConnected, hasHealthScope } from './google.js?v=202612241013';
+import { HEALTH_SCOPES, HEART_SCOPES } from './config.js?v=202612241013';
+import { updateDay, todayKey } from './store.js?v=202612241013';
 
 const BASE = 'https://health.googleapis.com/v4/users/me';
 const civil = (d) => ({
@@ -10,6 +10,7 @@ const civil = (d) => ({
 });
 
 export const healthReady = () => healthConnected(HEALTH_SCOPES);
+export const heartReady = () => healthReady() && HEART_SCOPES.every(hasHealthScope);
 export const healthExpired = () => healthWasConnected() && !healthReady();
 
 // Pas par jour sur une période (max 90 jours côté Google) -> { 'YYYY-MM-DD': pas }
@@ -27,6 +28,27 @@ async function stepsRange(from, days) {
   });
   return out;
 }
+
+// Fréquence cardiaque par jour (moyenne, min, max), par tranches de 14 jours (limite Google)
+async function heartRange(from, days) {
+  const out = {};
+  for (let off = 0; off < days; off += 14) {
+    const start = new Date(from); start.setDate(start.getDate() + off);
+    const end = new Date(start); end.setDate(end.getDate() + Math.min(14, days - off));
+    const r = await api(`${BASE}/dataTypes/heart-rate/dataPoints:dailyRollUp`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ range: { start: civil(start), end: civil(end) }, windowSizeDays: 1 }),
+    });
+    (r.rollupDataPoints || []).forEach((p) => {
+      const d = p.civilStartTime?.date;
+      const v = Object.values(p).find((x) => x && typeof x === 'object' && 'beatsPerMinuteAvg' in x);
+      if (d && v) out[toKey(d)] = { avg: Math.round(v.beatsPerMinuteAvg), min: Math.round(v.beatsPerMinuteMin), max: Math.round(v.beatsPerMinuteMax) };
+    });
+  }
+  return out;
+}
+
+const storeHeart = (key, h) => updateDay((d) => { d.hrAvg = h.avg; d.hrMin = h.min; d.hrMax = h.max; }, key, { silent: true });
 
 // Nuits depuis une date -> { 'YYYY-MM-DD' (jour du réveil): { minutes, deep, rem, start, end } }
 async function nightsSince(from) {
@@ -92,14 +114,18 @@ export async function syncHealth() {
     const n = (await nightsSince(y))[todayKey(today)];
     if (n) storeNight(todayKey(today), n);
   } catch (e) { out.ok = false; out.sleepError = e.status || e.message; out.detail ||= detail(e); }
+  if (heartReady()) {
+    try { const h = (await heartRange(today, 1))[todayKey(today)]; if (h) storeHeart(todayKey(today), h); }
+    catch (e) { console.warn('cœur', detail(e)); }
+  }
   return out;
 }
 
 // Historique des 30 derniers jours (une fois toutes les 6 h au plus)
-const HIST_KEY = 'vallee:healthHistoryAt';
+const histKey = () => `vallee:healthHistoryAt${heartReady() ? ':coeur' : ''}`;
 export async function syncHistory({ force = false } = {}) {
   if (!healthReady()) return { ok: false, reason: 'scopes' };
-  if (!force && Date.now() - Number(localStorage.getItem(HIST_KEY) || 0) < 6 * 3600e3) return { ok: true, skipped: true };
+  if (!force && Date.now() - Number(localStorage.getItem(histKey()) || 0) < 6 * 3600e3) return { ok: true, skipped: true };
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const from = new Date(today); from.setDate(from.getDate() - 30);
   const out = { ok: true };
@@ -111,6 +137,10 @@ export async function syncHistory({ force = false } = {}) {
     const nights = await nightsSince(from);
     for (const [k, n] of Object.entries(nights)) storeNight(k, n);
   } catch (e) { out.ok = false; out.detail ||= detail(e); }
-  if (out.ok) localStorage.setItem(HIST_KEY, String(Date.now()));
+  if (heartReady()) {
+    try { const hr = await heartRange(from, 31); for (const [k, h] of Object.entries(hr)) storeHeart(k, h); }
+    catch (e) { console.warn('cœur', detail(e)); }
+  }
+  if (out.ok) localStorage.setItem(histKey(), String(Date.now()));
   return out;
 }

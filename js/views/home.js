@@ -1,15 +1,15 @@
-import { hasPainted, isMobileScene, renderPainted, lightFireflies, vignette, applyVignettes } from '../scene.js?v=202612240848';
-import { renderValley, seasonOf, momentOf } from '../valley.js?v=202612240848';
-import { get, day, update, updateDay, todayKey } from '../store.js?v=202612240848';
-import { applyAmbiance } from '../ambiance.js?v=202612240848';
-import { isConnected, connectHealth } from '../google.js?v=202612240848';
-import { HEALTH_SCOPES } from '../config.js?v=202612240848';
-import { todayEvents, quickAdd } from '../calendar.js?v=202612240848';
-import { openTasks, completeTask, addTask } from '../tasks.js?v=202612240848';
-import { jarHtml } from '../jar.js?v=202612240848';
-import { potHtml } from '../pot.js?v=202612240848';
-import { monthSummary } from './budget.js?v=202612240848';
-import { healthReady, healthExpired, syncHealth } from '../health.js?v=202612240848';
+import { hasPainted, isMobileScene, renderPainted, lightFireflies, vignette, applyVignettes } from '../scene.js?v=202612241013';
+import { renderValley, seasonOf, momentOf } from '../valley.js?v=202612241013';
+import { get, day, update, updateDay, todayKey } from '../store.js?v=202612241013';
+import { applyAmbiance } from '../ambiance.js?v=202612241013';
+import { isConnected, connectHealth } from '../google.js?v=202612241013';
+import { HEALTH_SCOPES } from '../config.js?v=202612241013';
+import { todayEvents, quickAdd } from '../calendar.js?v=202612241013';
+import { openTasks, completeTask, addTask } from '../tasks.js?v=202612241013';
+import { jarHtml } from '../jar.js?v=202612241013';
+import { potHtml } from '../pot.js?v=202612241013';
+import { monthSummary } from './budget.js?v=202612241013';
+import { healthReady, healthExpired, syncHealth } from '../health.js?v=202612241013';
 
 const SEASON_LABEL = { hiver: 'Hiver', printemps: 'Printemps', ete: 'Été', automne: 'Automne' };
 const STEP_GOAL = 8000;

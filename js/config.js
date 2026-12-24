@@ -18,3 +18,7 @@ export const HEALTH_SCOPES = [
   'https://www.googleapis.com/auth/googlehealth.activity_and_fitness.readonly',
   'https://www.googleapis.com/auth/googlehealth.sleep.readonly',
 ];
+// Fréquence cardiaque (facultatif : demandé à la connexion, l'app marche sans)
+export const HEART_SCOPES = [
+  'https://www.googleapis.com/auth/googlehealth.health_metrics_and_measurements.readonly',
+];

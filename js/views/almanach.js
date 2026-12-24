@@ -1,8 +1,8 @@
 // Almanach : sommeil, pas et habitudes au fil des jours.
-import { get, update, updateDay, todayKey } from '../store.js?v=202612240848';
-import { healthReady, syncHistory } from '../health.js?v=202612240848';
-import { connectHealth } from '../google.js?v=202612240848';
-import { HEALTH_SCOPES } from '../config.js?v=202612240848';
+import { get, update, updateDay, todayKey } from '../store.js?v=202612241013';
+import { healthReady, heartReady, syncHistory } from '../health.js?v=202612241013';
+import { connectHealth, connect } from '../google.js?v=202612241013';
+import { HEALTH_SCOPES } from '../config.js?v=202612241013';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const slug = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'habitude';
@@ -81,47 +81,110 @@ function sleepTiles() {
 
 /* ---------- Pas ---------- */
 
-function stepsTiles() {
+const STEP_GOAL = 8000;
+
+// Anneau qui se complète vers l'objectif de 8 000 pas
+function ring(v, size = 64) {
+  const r = 26; const c = 2 * Math.PI * r;
+  const f = v == null ? 0 : Math.min(1, v / STEP_GOAL);
+  return `<svg class="ring ${f >= 1 ? 'is-full' : ''}" viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true">
+    <circle cx="32" cy="32" r="${r}" class="ring-bg"/>
+    ${f > 0 ? `<circle cx="32" cy="32" r="${r}" class="ring-fill" stroke-dasharray="${(f * c).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 32 32)"/>` : ''}
+  </svg>`;
+}
+
+function stepsTile() {
   const { days } = get();
   const week = lastDays(7);
   const vals = week.map((d) => days[todayKey(d)]?.steps ?? null);
-  const max = Math.max(1, ...vals.filter((v) => v != null));
+  const reached = vals.filter((v) => v != null && v >= STEP_GOAL).length;
+  const known = vals.filter((v) => v != null);
+  return `
+    <article class="tile" data-tint="sage" style="--w:8; --h:2; --w-md:6">
+      <div class="tile-head"><h2 class="tile-title">Sept jours de marche</h2>
+        <span class="tile-meta">objectif ${fmtN(STEP_GOAL)} pas${known.length ? ` · atteint ${reached} jour${reached > 1 ? 's' : ''} sur 7` : ''}</span></div>
+      <div class="rings">${week.map((d, i) => {
+        const v = vals[i];
+        return `<div class="ring-col ${todayKey(d) === todayKey() ? 'is-today' : ''}" title="${esc(dayLabel(d, { weekday: 'long', day: 'numeric' }))} : ${v == null ? 'pas de donnée' : `${fmtN(v)} pas`}">
+          <div class="ring-wrap">${ring(v)}<span class="ring-val">${v == null ? '–' : v >= 1000 ? `${(v / 1000).toFixed(1).replace('.', ',')}k` : v}</span></div>
+          <span class="tile-meta">${dayLabel(d, { weekday: 'short' }).replace('.', '')}</span>
+        </div>`;
+      }).join('')}</div>
+      ${known.length ? `<p class="tile-meta">Moyenne : ${fmtN(avg(known))} pas par jour</p>` : ''}
+    </article>`;
+}
 
+/* ---------- Cœur ---------- */
+
+function heartTile() {
+  const { days } = get();
+  const t = days[todayKey()] || {};
+  const week = lastDays(7).map((d) => ({ d, x: days[todayKey(d)] })).filter(({ x }) => x?.hrAvg != null);
+  if (!heartReady()) {
+    return `<article class="tile" data-tint="blossom" style="--w:4; --h:2; --w-md:6">
+      <div class="tile-head"><h2 class="tile-title">Cœur</h2></div>
+      <p class="tile-meta">Pour afficher ta fréquence cardiaque, reconnecte-toi une fois et accepte l'accès aux mesures de santé.</p>
+      <button class="btn-soft" data-action="connect-heart" style="margin-top:auto">Ajouter le cœur</button>
+    </article>`;
+  }
+  const lo = Math.min(...week.map(({ x }) => x.hrMin)); const hi = Math.max(...week.map(({ x }) => x.hrMax));
+  const pos = (v) => (((v - lo) / Math.max(1, hi - lo)) * 100).toFixed(1);
+  return `<article class="tile" data-tint="blossom" style="--w:4; --h:2; --w-md:6">
+    <div class="tile-head"><h2 class="tile-title">Cœur</h2><span class="tile-meta">battements par minute</span></div>
+    <p class="tile-big">${t.hrAvg ?? '–'}<span class="tile-unit"> moy.</span></p>
+    <div class="chips">
+      ${t.hrMin != null ? `<span class="chip">min ${t.hrMin}</span><span class="chip">max ${t.hrMax}</span>` : '<span class="tile-meta">Pas encore de mesure aujourd\'hui.</span>'}
+    </div>
+    ${week.length > 1 ? `<div class="hr-week">${week.map(({ d, x }) => `
+      <div class="hr-row" title="${esc(dayLabel(d, { weekday: 'long', day: 'numeric' }))} : ${x.hrMin}–${x.hrMax}, moyenne ${x.hrAvg}">
+        <span class="tile-meta">${dayLabel(d, { weekday: 'short' }).replace('.', '')}</span>
+        <span class="hr-track"><span class="hr-range" style="left:${pos(x.hrMin)}%; right:${(100 - pos(x.hrMax)).toFixed(1)}%"></span><span class="hr-avg" style="left:${pos(x.hrAvg)}%"></span></span>
+      </div>`).join('')}</div>` : ''}
+  </article>`;
+}
+
+/* ---------- Forme du jour (score calculé) ---------- */
+
+// Google ne fournit pas de score : on le calcule. Sommeil 50 % (7 h 30 = plein), pas 30 % (8 000 = plein),
+// cœur 20 % (fréquence minimale du jour proche de ta valeur habituelle = plein).
+function dayScore(x, hrBase) {
+  if (!x) return null;
+  const parts = [];
+  if (x.sleepMin != null) parts.push([0.5, Math.min(1, x.sleepMin / 450)]);
+  if (x.steps != null) parts.push([0.3, Math.min(1, x.steps / STEP_GOAL)]);
+  if (x.hrMin != null && hrBase) parts.push([0.2, 1 - Math.min(1, Math.max(0, (x.hrMin - hrBase) / 10))]);
+  if (!parts.length || (x.sleepMin == null && x.steps == null)) return null;
+  const w = parts.reduce((a, [k]) => a + k, 0);
+  return Math.round((parts.reduce((a, [k, v]) => a + k * v, 0) / w) * 100);
+}
+
+function scoreTile() {
+  const { days } = get();
+  const mins = Object.values(days).map((x) => x.hrMin).filter((v) => v != null).sort((a, b) => a - b);
+  const hrBase = mins.length >= 5 ? mins[Math.floor(mins.length / 2)] : null;
   const now = new Date();
   const first = new Date(now.getFullYear(), now.getMonth(), 1);
   const nDays = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
   const lead = (first.getDay() + 6) % 7;
   const month = Array.from({ length: nDays }, (_, i) => new Date(now.getFullYear(), now.getMonth(), i + 1));
-  const mVals = month.filter((d) => d <= now).map((d) => ({ d, v: days[todayKey(d)]?.steps })).filter((x) => x.v != null);
-  const mAvg = avg(mVals.map((x) => x.v));
-  const best = mVals.reduce((a, b) => (!a || b.v > a.v ? b : a), null);
-  const level = (v) => (v == null ? 0 : v < 3000 ? 1 : v < 6000 ? 2 : v < 9000 ? 3 : 4);
-
+  const scores = month.map((d) => (d > now ? null : dayScore(days[todayKey(d)], hrBase)));
+  const known = scores.filter((v) => v != null);
+  const level = (v) => (v == null ? 0 : v < 40 ? 1 : v < 60 ? 2 : v < 80 ? 3 : 4);
   return `
-    <article class="tile" data-tint="sage" style="--w:6; --h:2; --w-md:6">
-      <div class="tile-head"><h2 class="tile-title">Sept jours de marche</h2></div>
-      <div class="paths">${week.map((d, i) => {
-        const v = vals[i];
-        const h = v == null ? 0 : Math.max(4, (v / max) * 100);
-        return `<div class="path-col ${todayKey(d) === todayKey() ? 'is-today' : ''}" title="${esc(dayLabel(d, { weekday: 'long', day: 'numeric' }))} : ${v == null ? 'pas de donnée' : `${fmtN(v)} pas`}">
-          <span class="path-val">${v == null ? '' : v >= 1000 ? `${(v / 1000).toFixed(1).replace('.', ',')}k` : v}</span>
-          <span class="path-bar"><span style="height:${h}%"></span></span>
-          <span class="tile-meta">${dayLabel(d, { weekday: 'short' }).replace('.', '')}</span>
-        </div>`;
-      }).join('')}</div>
-    </article>
-    <article class="tile" data-tint="jade" style="--w:6; --h:2; --w-md:6">
-      <div class="tile-head"><h2 class="tile-title">${now.toLocaleDateString('fr-FR', { month: 'long' }).replace(/^./, (c) => c.toUpperCase())}</h2>
-        <span class="tile-meta">${mAvg != null ? `${fmtN(mAvg)} pas par jour en moyenne` : ''}</span></div>
+    <article class="tile" data-tint="jade" style="--w:5; --h:3; --w-md:6">
+      <div class="tile-head"><h2 class="tile-title">Forme de ${now.toLocaleDateString('fr-FR', { month: 'long' })}</h2>
+        <span class="tile-meta">${known.length ? `moyenne ${Math.round(avg(known))}/100` : ''}</span></div>
       <div class="cal">
         ${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((x) => `<span class="cal-h">${x}</span>`).join('')}
         ${'<span></span>'.repeat(lead)}
-        ${month.map((d) => {
-          const v = days[todayKey(d)]?.steps;
-          return `<span class="cal-day" data-level="${d > now ? 'f' : level(v)}" title="${esc(dayLabel(d, { weekday: 'long', day: 'numeric' }))}${v != null ? ` : ${fmtN(v)} pas` : ''}">${d.getDate()}</span>`;
+        ${month.map((d, i) => {
+          const v = scores[i]; const x = days[todayKey(d)] || {};
+          const info = [v != null ? `forme ${v}/100` : null, x.sleepMin != null ? `sommeil ${fmtH(x.sleepMin)}` : null,
+            x.steps != null ? `${fmtN(x.steps)} pas` : null, x.hrMin != null ? `cœur ${x.hrMin}–${x.hrMax}` : null].filter(Boolean).join(' · ');
+          return `<span class="cal-day ${todayKey(d) === todayKey() ? 'is-today' : ''}" data-level="${d > now ? 'f' : level(v)}" title="${esc(dayLabel(d, { weekday: 'long', day: 'numeric' }))}${info ? ` : ${info}` : ''}">${d.getDate()}</span>`;
         }).join('')}
       </div>
-      ${best ? `<p class="tile-meta">Plus belle balade : ${dayLabel(best.d, { weekday: 'long', day: 'numeric' })}, ${fmtN(best.v)} pas</p>` : ''}
+      <p class="tile-meta">Score calculé à partir du sommeil (50 %), des pas (30 %) et du cœur (20 %).</p>
     </article>`;
 }
 
@@ -142,7 +205,7 @@ function habitsTile() {
   const nDays = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
   const month = Array.from({ length: nDays }, (_, i) => new Date(now.getFullYear(), now.getMonth(), i + 1));
   return `
-    <article class="tile" data-tint="honey" style="--w:12; --h:2">
+    <article class="tile" data-tint="honey" style="--w:7; --h:3; --w-md:6">
       <div class="tile-head"><h2 class="tile-title">Habitudes du mois</h2>
         <button class="link-btn" data-action="toggle-edit">${editingHabits ? 'Terminé' : 'Gérer'}</button></div>
       <p class="tile-meta">Touche une case pour cocher ou décocher un jour oublié.</p>
@@ -181,7 +244,9 @@ function html() {
       <button class="btn-soft" data-action="connect-health">Connecter ma montre</button></article>` : ''}
     ${status ? `<p class="alm-status" style="grid-column:1/-1">${esc(status)}</p>` : ''}
     ${sleepTiles()}
-    ${stepsTiles()}
+    ${stepsTile()}
+    ${heartTile()}
+    ${scoreTile()}
     ${habitsTile()}
   </section>`;
 }
@@ -205,6 +270,8 @@ export function renderAlmanach(el) {
       paint();
     } else if (t.dataset.action === 'toggle-edit') {
       editingHabits = !editingHabits; paint();
+    } else if (t.dataset.action === 'connect-heart') {
+      try { await connect(); await load(true); } catch { status = "La connexion n'a pas abouti."; paint(); }
     } else if (t.dataset.action === 'connect-health') {
       try { await connectHealth(HEALTH_SCOPES); await load(true); } catch { status = "La connexion à la montre n'a pas abouti."; paint(); }
     }

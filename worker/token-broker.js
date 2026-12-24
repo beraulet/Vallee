@@ -19,6 +19,8 @@ const SCOPES = {
     'https://www.googleapis.com/auth/googlehealth.sleep.readonly',
   ],
 };
+// Autorisations Google Health que l'app peut demander en plus (si accordées)
+const HEALTH_OPTIONAL = ['https://www.googleapis.com/auth/googlehealth.health_metrics_and_measurements.readonly'];
 
 const cors = (origin) => ({
   'Access-Control-Allow-Origin': origin === ALLOWED_ORIGIN ? origin : ALLOWED_ORIGIN,
@@ -78,8 +80,12 @@ export default {
 
     // 2) Nouveau jeton d'accès (base ou santé) à partir du refresh token
     if (path === '/token') {
-      const scopes = SCOPES[body.kind];
+      let scopes = SCOPES[body.kind];
       if (!scopes) return json({ error: 'bad_kind' }, 400, origin);
+      if (body.kind === 'health' && Array.isArray(body.scopes)) {
+        const extra = body.scopes.filter((x) => HEALTH_OPTIONAL.includes(x));
+        scopes = [...scopes, ...extra];
+      }
       let refresh;
       try { refresh = await unseal(env, body.sealed); } catch { return json({ error: 'invalid_grant' }, 401, origin); }
       const r = await google(env, { refresh_token: refresh, grant_type: 'refresh_token', scope: scopes.join(' ') });
