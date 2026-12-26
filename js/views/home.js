@@ -1,15 +1,16 @@
-import { hasPainted, isMobileScene, renderPainted, lightFireflies, vignette, applyVignettes } from '../scene.js?v=202612241018';
-import { renderValley, seasonOf, momentOf } from '../valley.js?v=202612241018';
-import { get, day, update, updateDay, todayKey } from '../store.js?v=202612241018';
-import { applyAmbiance } from '../ambiance.js?v=202612241018';
-import { isConnected, connectHealth } from '../google.js?v=202612241018';
-import { HEALTH_SCOPES } from '../config.js?v=202612241018';
-import { todayEvents, quickAdd } from '../calendar.js?v=202612241018';
-import { openTasks, completeTask, addTask } from '../tasks.js?v=202612241018';
-import { jarHtml } from '../jar.js?v=202612241018';
-import { potHtml } from '../pot.js?v=202612241018';
-import { monthSummary } from './budget.js?v=202612241018';
-import { healthReady, healthExpired, syncHealth } from '../health.js?v=202612241018';
+import { hasPainted, isMobileScene, renderPainted, lightFireflies, vignette, applyVignettes } from '../scene.js?v=202612260843';
+import { renderValley, seasonOf, momentOf } from '../valley.js?v=202612260843';
+import { get, day, update, updateDay, todayKey } from '../store.js?v=202612260843';
+import { applyAmbiance } from '../ambiance.js?v=202612260843';
+import { isConnected, connectHealth } from '../google.js?v=202612260843';
+import { HEALTH_SCOPES } from '../config.js?v=202612260843';
+import { todayEvents, quickAdd } from '../calendar.js?v=202612260843';
+import { openTasks, completeTask, addTask } from '../tasks.js?v=202612260843';
+import { jarHtml } from '../jar.js?v=202612260843';
+import { unreadWeek, bookLabel, openBook } from '../book.js?v=202612260843';
+import { potHtml } from '../pot.js?v=202612260843';
+import { monthSummary } from './budget.js?v=202612260843';
+import { healthReady, healthExpired, syncHealth } from '../health.js?v=202612260843';
 
 const SEASON_LABEL = { hiver: 'Hiver', printemps: 'Printemps', ete: 'Été', automne: 'Automne' };
 const STEP_GOAL = 8000;
@@ -220,7 +221,10 @@ function keepsakesHtml() {
     : jar.connected ? 'Budget : renseigne ton salaire pour remplir le bocal' : 'Budget : connecte-toi à Google pour remplir le bocal';
   const meal = get().meals[todayKey()];
   const mealText = meal ? `Au menu : ${meal}` : "Aucun repas prévu aujourd'hui";
+  const week = unreadWeek();
   return `
+    ${week ? `<button class="keepsake keepsake--book" type="button" data-week="${week}" title="${bookLabel(week)}">
+      <img src="assets/vignettes/agenda.webp" alt=""><span class="chip">Ta semaine</span></button>` : ''}
     <a class="keepsake" href="#/budget" aria-label="${esc(jarText)}" title="${esc(jarText)}">${jarHtml(jar.rate)}</a>
     <a class="keepsake" href="#/cuisine" aria-label="${esc(mealText)}" title="${esc(mealText)}">${potHtml(Boolean(meal))}</a>`;
 }
@@ -311,7 +315,9 @@ async function onClick(e) {
   const t = e.target.closest('button');
   if (!t || !root.contains(t)) return;
 
-  if (t.dataset.habit) {
+  if (t.dataset.week) {
+    openBook(t.dataset.week, { onClose: () => paint('keepsakes', 'sleep', 'steps') });
+  } else if (t.dataset.habit) {
     const id = t.dataset.habit;
     updateDay((dd) => { dd.habits[id] = !dd.habits[id]; });
     paint('habits', 'hero'); paintValley();
