@@ -1,8 +1,9 @@
 // Almanach : sommeil, pas et habitudes au fil des jours.
-import { get, update, updateDay, todayKey } from '../store.js?v=202612241018';
-import { healthReady, heartReady, syncHistory } from '../health.js?v=202612241018';
-import { connectHealth, connect } from '../google.js?v=202612241018';
-import { HEALTH_SCOPES } from '../config.js?v=202612241018';
+import { get, update, updateDay, todayKey } from '../store.js?v=202612260843';
+import { healthReady, heartReady, syncHistory } from '../health.js?v=202612260843';
+import { connectHealth, connect } from '../google.js?v=202612260843';
+import { pastWeeks, unreadWeek, bookLabel, openBook } from '../book.js?v=202612260843';
+import { HEALTH_SCOPES } from '../config.js?v=202612260843';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const slug = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'habitude';
@@ -234,6 +235,19 @@ function habitsTile() {
     </article>`;
 }
 
+/* ---------- Livre des semaines ---------- */
+
+function weeksTile() {
+  const weeks = pastWeeks();
+  const fresh = unreadWeek();
+  return `
+    <article class="tile" data-tint="persimmon" style="--w:12; --h:1; --w-md:6">
+      <div class="tile-head"><h2 class="tile-title">Le livre des semaines</h2><span class="tile-meta">une nouvelle page chaque dimanche</span></div>
+      ${weeks.length ? `<div class="week-list">${weeks.map((k) => `<button class="btn-soft ${k === fresh ? 'is-new' : ''}" type="button" data-week="${k}">${bookLabel(k).replace('Semaine du ', '')}${k === fresh ? '<span class="tile-meta"> à lire</span>' : ''}</button>`).join('')}</div>`
+        : '<p class="tile-empty">La première page s\'écrira dimanche.</p>'}
+    </article>`;
+}
+
 /* ---------- Page ---------- */
 
 function html() {
@@ -248,6 +262,7 @@ function html() {
     ${heartTile()}
     ${scoreTile()}
     ${habitsTile()}
+    ${weeksTile()}
   </section>`;
 }
 
@@ -260,7 +275,9 @@ export function renderAlmanach(el) {
   root.addEventListener('click', async (e) => {
     const t = e.target.closest('button');
     if (!t) return;
-    if (t.dataset.cell) {
+    if (t.dataset.week) {
+      openBook(t.dataset.week, { onClose: paint });
+    } else if (t.dataset.cell) {
       const id = t.dataset.cell;
       updateDay((d) => { d.habits[id] = !d.habits[id]; }, t.dataset.day);
       paint();
