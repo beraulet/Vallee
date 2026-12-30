@@ -1,9 +1,9 @@
 // Almanach : sommeil, pas et habitudes au fil des jours.
-import { get, update, updateDay, todayKey } from '../store.js?v=202612301017';
-import { healthReady, heartReady, syncHistory } from '../health.js?v=202612301017';
-import { connectHealth, connect } from '../google.js?v=202612301017';
-import { pastWeeks, unreadWeek, bookLabel, openBook } from '../book.js?v=202612301017';
-import { HEALTH_SCOPES } from '../config.js?v=202612301017';
+import { get, update, updateDay, todayKey } from '../store.js?v=202612301019';
+import { healthReady, heartReady, syncHistory } from '../health.js?v=202612301019';
+import { connectHealth, connect } from '../google.js?v=202612301019';
+import { pastWeeks, unreadWeek, bookLabel, openBook } from '../book.js?v=202612301019';
+import { HEALTH_SCOPES } from '../config.js?v=202612301019';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const slug = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'habitude';
@@ -67,7 +67,7 @@ function sleepTiles() {
       ${t.sleepMin == null ? '<p class="tile-empty">Pas encore de nuit enregistrée aujourd\'hui.</p>' : ''}
     </article>
     <article class="tile" data-tint="sommeil" style="--w:8; --h:2; --w-md:6">
-      <div class="tile-head"><h2 class="tile-title">Trente nuits</h2><span class="tile-meta">la lune se remplit avec la durée (pleine à 8 h)</span></div>
+      <div class="tile-head"><h2 class="tile-title">Trente nuits</h2><span class="tile-meta">la lune se remplit de bleu avec la durée (pleine à 8 h)</span></div>
       <div class="moons">${nights.map((d) => {
         const m = days[todayKey(d)]?.sleepMin;
         return moon(m, `${dayLabel(d, { weekday: 'long', day: 'numeric', month: 'long' })} : ${m == null ? 'pas de donnée' : fmtH(m)}`, todayKey(d) === todayKey());

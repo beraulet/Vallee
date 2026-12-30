@@ -1,7 +1,7 @@
 // Reprise d'un ancien fichier budget (.xlsx) : un onglet journal (Date, Libellé, Catégorie, Montant)
 // et, s'il existe, un onglet de config (Catégorie, Objectif). Rien n'est écrit ici : on prépare un aperçu.
-import { readXlsx } from './xlsx.js?v=202612301017';
-import { serialToKey, monthOf } from './budget-sheet.js?v=202612301017';
+import { readXlsx } from './xlsx.js?v=202612301019';
+import { serialToKey, monthOf } from './budget-sheet.js?v=202612301019';
 
 export const IMPORT_PREFIX = 'import:';
 const NO_LABEL = 'Sans libellé';

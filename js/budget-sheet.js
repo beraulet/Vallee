@@ -1,7 +1,7 @@
 // Budget stocké dans un Google Sheet « Vallée – Budget » créé par l'app dans ton Drive.
 // Onglets : Dépenses, Revenus, Catégories, Récurrentes, Réglages.
-import { api } from './google.js?v=202612301017';
-import { get, update } from './store.js?v=202612301017';
+import { api } from './google.js?v=202612301019';
+import { get, update } from './store.js?v=202612301019';
 
 const SHEETS = 'https://sheets.googleapis.com/v4/spreadsheets';
 const TITLE = 'Vallée – Budget';

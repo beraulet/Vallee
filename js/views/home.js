@@ -1,11 +1,11 @@
-import { get, day, update, updateDay, todayKey } from '../store.js?v=202612301017';
-import { isConnected, connectHealth } from '../google.js?v=202612301017';
-import { HEALTH_SCOPES } from '../config.js?v=202612301017';
-import { todayEvents, quickAdd } from '../calendar.js?v=202612301017';
-import { openTasks, completeTask, addTask } from '../tasks.js?v=202612301017';
-import { unreadWeek, bookLabel, openBook } from '../book.js?v=202612301017';
-import { monthSummary } from './budget.js?v=202612301017';
-import { healthReady, healthExpired, syncHealth } from '../health.js?v=202612301017';
+import { get, day, update, updateDay, todayKey } from '../store.js?v=202612301019';
+import { isConnected, connectHealth } from '../google.js?v=202612301019';
+import { HEALTH_SCOPES } from '../config.js?v=202612301019';
+import { todayEvents, quickAdd } from '../calendar.js?v=202612301019';
+import { openTasks, completeTask, addTask } from '../tasks.js?v=202612301019';
+import { unreadWeek, bookLabel, openBook } from '../book.js?v=202612301019';
+import { monthSummary } from './budget.js?v=202612301019';
+import { healthReady, healthExpired, syncHealth } from '../health.js?v=202612301019';
 
 const STEP_GOAL = 8000;
 

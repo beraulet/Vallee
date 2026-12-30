@@ -162,8 +162,8 @@ select.field { appearance: none; padding-right: 30px; background: #fff url("data
 .moons { display: grid; grid-template-columns: repeat(15, 1fr); gap: 6px 4px; margin: 6px 0 12px; }
 .moon { display: block; aspect-ratio: 1; }
 .moon svg { width: 100%; height: 100%; display: block; }
-.moon-dark { fill: #3a55a8; }
-.moon-lit { fill: #fff; }
+.moon-dark { fill: #fff; }
+.moon-lit { fill: #3a55a8; }
 .moon-rim { fill: none; stroke: var(--noir); stroke-width: 1.1; }
 .moon.is-empty .moon-dark { fill: none; }
 .moon.is-empty .moon-rim { stroke-dasharray: 2 2; opacity: .5; }
