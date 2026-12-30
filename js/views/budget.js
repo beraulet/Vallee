@@ -1,10 +1,9 @@
-import { jarHtml } from '../jar.js?v=202612260843';
-import { isConnected } from '../google.js?v=202612260843';
-import { get, update, todayKey } from '../store.js?v=202612260843';
+import { isConnected } from '../google.js?v=202612301006';
+import { get, update, todayKey } from '../store.js?v=202612301006';
 import {
   loadBudget, addExpense, removeExpense, addIncome, removeIncome, addRecurring, removeRecurring,
   setSalary, setTarget, spreadsheetUrl, monthOf,
-} from '../budget-sheet.js?v=202612260843';
+} from '../budget-sheet.js?v=202612301006';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const eur = (n, d = 0) => (Number(n) || 0).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: d, maximumFractionDigits: d });
@@ -51,15 +50,13 @@ function statTiles(m) {
   const pct = m.budget ? Math.min(100, (m.spent / m.budget) * 100) : 0;
   const over = m.budget && m.spent > m.budget;
   return `
-    <article class="tile tile--jar" data-tint="persimmon" style="--w:4; --h:2; --w-md:3">
-      <div class="jar-text">
-        <div class="tile-head"><h2 class="tile-title">Reste à vivre</h2></div>
-        <p class="tile-big">${eur(m.reste)}</p>
-        <p class="tile-sub">${m.rate != null ? `${Math.max(0, Math.round(m.rate * 100))} % des revenus encore dans le bocal` : 'Renseigne ton salaire pour le calculer'}</p>
-      </div>
-      ${jarHtml(m.rate, { label: m.rate != null ? `Bocal rempli à ${Math.max(0, Math.round(m.rate * 100))} %` : 'Bocal vide' })}
+    <article class="tile" data-tint="budget" style="--w:4; --h:2; --w-md:6">
+      <div class="tile-head"><h2 class="tile-title">Reste à vivre</h2></div>
+      <p class="tile-big">${eur(m.reste)}</p>
+      <p class="tile-sub">${m.rate != null ? `${Math.max(0, Math.round(m.rate * 100))} % des revenus du mois` : 'Renseigne ton salaire pour le calculer'}</p>
+      ${m.rate != null ? `<div class="tile-foot"><div class="gauge"><span style="--v:${Math.max(0, Math.min(100, m.rate * 100))}%"></span></div></div>` : ''}
     </article>
-    <article class="tile" data-tint="sage" data-half style="--w:4; --h:2; --w-md:3">
+    <article class="tile" data-half style="--w:4; --h:2; --w-md:3">
       <div class="tile-head"><h2 class="tile-title">Dépensé</h2><span class="tile-meta">${m.exp.length} dépense${m.exp.length > 1 ? 's' : ''}</span></div>
       <p class="tile-big">${eur(m.spent)}</p>
       <div class="tile-foot">
@@ -67,7 +64,7 @@ function statTiles(m) {
         <p class="tile-sub">${m.budget ? `${over ? '▲ ' : ''}sur ${eur(m.budget)} prévus` : 'Aucun objectif défini'}</p>
       </div>
     </article>
-    <article class="tile" data-tint="honey" data-half style="--w:4; --h:2; --w-md:6">
+    <article class="tile" data-half style="--w:4; --h:2; --w-md:3">
       <div class="tile-head"><h2 class="tile-title">Revenus</h2><span class="tile-meta">salaire + aides</span></div>
       <p class="tile-big">${eur(m.revenus)}</p>
       <p class="tile-sub">Salaire ${eur(m.salary)}${m.aides ? ` · aides ${eur(m.aides)}` : ''}</p>
@@ -80,7 +77,7 @@ function quickAddTile(data) {
   data.expenses.forEach((e) => { freq[e.category] = (freq[e.category] || 0) + 1; });
   const names = [...new Set([...data.categories.map((c) => c.name), ...Object.keys(freq)])].sort((a, b) => (freq[b] || 0) - (freq[a] || 0) || a.localeCompare(b, 'fr'));
   return `
-    <article class="tile tile--first-mobile" data-tint="blossom" style="--w:5; --h:3; --w-md:6">
+    <article class="tile tile--first-mobile" data-tint="budget-clair" style="--w:5; --h:3; --w-md:6">
       <div class="tile-head"><h2 class="tile-title">Nouvelle dépense</h2></div>
       <form class="stack-form" data-form="expense">
         <input name="amount" class="field field-big" inputmode="decimal" placeholder="0,00 €" required aria-label="Montant" autocomplete="off">
@@ -99,7 +96,7 @@ function dueTile(data) {
   const due = dueRecurring(data, ui.month);
   if (!due.length) return '';
   return `
-    <article class="tile" data-tint="honey" style="--w:7; --h:2; --w-md:6">
+    <article class="tile" data-tint="habitudes" style="--w:7; --h:2; --w-md:6">
       <div class="tile-head"><h2 class="tile-title">À confirmer ce mois-ci</h2><span class="tile-meta">dépenses fixes</span></div>
       <ul class="list">${due.map((r) => `
         <li><span class="ellipsis">${esc(r.label)} <span class="tile-meta">· ${esc(r.category)}</span></span>
@@ -115,7 +112,7 @@ function categoriesTile(m) {
     .filter((c) => c.target || c.real || ui.editTargets)
     .sort((a, b) => b.priority - a.priority || b.target - a.target || a.name.localeCompare(b.name, 'fr'));
   return `
-    <article class="tile" data-tint="jade" style="--w:7; --h:5; --w-md:6">
+    <article class="tile" style="--w:7; --h:5; --w-md:6">
       <div class="tile-head"><h2 class="tile-title">Budget par catégorie</h2>
         <button class="link-btn" data-action="edit-targets">${ui.editTargets ? 'Terminé' : 'Modifier les objectifs'}</button></div>
       <div class="cat-table" role="table" aria-label="Budget, réel et écart par catégorie">
@@ -152,7 +149,7 @@ function journalTile(m) {
       <button class="icon-btn" data-del-expense="${e.row}" aria-label="Supprimer ${esc(e.label)}" title="Supprimer">✕</button></li>`;
   }).join('');
   return `
-    <article class="tile" data-tint="mist" style="--w:5; --h:5; --w-md:6">
+    <article class="tile" style="--w:5; --h:5; --w-md:6">
       <div class="tile-head"><h2 class="tile-title">Journal</h2><span class="tile-meta">${esc(monthLabel(ui.month))}</span></div>
       ${items ? `<ul class="list journal">${items}</ul>` : '<p class="tile-empty">Aucune dépense ce mois-ci.</p>'}
       ${sorted.length > 12 ? `<button class="link-btn" data-action="toggle-journal">${ui.showAllJournal ? 'Réduire' : `Tout voir (${sorted.length})`}</button>` : ''}
@@ -161,7 +158,7 @@ function journalTile(m) {
 
 function incomesTile(m) {
   return `
-    <article class="tile" data-tint="honey" style="--w:6; --h:3; --w-md:6">
+    <article class="tile" style="--w:7; --h:3; --w-md:6">
       <div class="tile-head"><h2 class="tile-title">Revenus du mois</h2></div>
       ${ui.editSalary || !m.salary ? `
       <form class="row-form" data-form="salary">
@@ -188,7 +185,7 @@ function incomesTile(m) {
 function recurringTile(data) {
   const names = data.categories.map((c) => c.name);
   return `
-    <article class="tile" data-tint="plum" style="--w:6; --h:3; --w-md:6">
+    <article class="tile" style="--w:5; --h:3; --w-md:6">
       <div class="tile-head"><h2 class="tile-title">Dépenses fixes</h2><span class="tile-meta">proposées chaque mois</span></div>
       ${data.recurring.length ? `<ul class="list">${data.recurring.map((r) => `
         <li><span class="ellipsis">${esc(r.label)} <span class="tile-meta">· ${esc(r.category)}</span></span><strong>${eur2(r.amount)}</strong>
@@ -220,18 +217,18 @@ function render() {
     ${ui.error ? `<p class="tile-error">${esc(ui.error)}</p>` : ''}`;
 
   if (!isConnected()) {
-    root.innerHTML = `<div class="hero hero--small"></div><section class="bento"><article class="tile" style="--w:12; --h:2">
+    root.innerHTML = `<section class="bento"><article class="tile" style="--w:12; --h:1">
       <div class="tile-head"><h2 class="tile-title">Budget</h2></div>
-      <div class="tile--jar"><div class="jar-text"><p class="tile-empty">Connecte-toi à Google (en haut à droite) : ton budget est rangé dans un Google Sheet de ton Drive.</p></div>${jarHtml(1)}</div></article></section>`;
+      <p class="tile-empty">Connecte-toi à Google (en haut à droite) : ton budget est rangé dans un Google Sheet de ton Drive.</p></article></section>`;
     return;
   }
   if (!ui.data) {
-    root.innerHTML = `<div class="hero hero--small">${nav}</div><section class="bento"><article class="tile" style="--w:12; --h:2"><p class="tile-empty">Chargement du budget…</p></article></section>`;
+    root.innerHTML = `<div class="month-bar">${nav}</div><section class="bento"><article class="tile" style="--w:12; --h:1"><p class="tile-empty">Chargement du budget…</p></article></section>`;
     return;
   }
   const m = computeMonth(ui.data, ui.month);
   root.innerHTML = `
-    <div class="hero hero--small">${nav}</div>
+    <div class="month-bar">${nav}</div>
     <section class="bento">
       ${statTiles(m)}
       ${dueTile(ui.data)}

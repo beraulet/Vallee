@@ -1,16 +1,14 @@
-// Le livre de la semaine : s'ouvre par-dessus la vallée et se referme (Échap, ✕ ou clic à côté).
-import { get, update, todayKey } from './store.js?v=202612260843';
-import { weekStory, weekTitle, hasWeek, latestWeek, addDays, fromKey } from './weekly.js?v=202612260843';
-import { seasonOf } from './valley.js?v=202612260843';
-import { syncHistory } from './health.js?v=202612260843';
-import { loadBudget } from './budget-sheet.js?v=202612260843';
-import { isConnected } from './google.js?v=202612260843';
-import { jarHtml } from './jar.js?v=202612260843';
+// Le bilan de la semaine : s'ouvre par-dessus la page et se referme (Échap, ✕ ou clic à côté).
+import { get, update, todayKey } from './store.js?v=202612301006';
+import { weekStory, weekTitle, hasWeek, latestWeek, addDays, fromKey } from './weekly.js?v=202612301006';
+import { syncHistory } from './health.js?v=202612301006';
+import { loadBudget } from './budget-sheet.js?v=202612301006';
+import { isConnected } from './google.js?v=202612301006';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const WEEKS_BACK = 12;
 
-// Semaine à lire, posée sur l'accueil tant que le livre n'a pas été ouvert
+// Semaine à lire, signalée sur l'accueil tant que le bilan n'a pas été ouvert
 export function unreadWeek() {
   const monday = latestWeek();
   const key = todayKey(monday);
@@ -35,7 +33,8 @@ async function gather() {
   return expenses;
 }
 
-const icon = (name) => (name === 'bocal' ? jarHtml(0.6) : `<img src="assets/vignettes/${name}.webp" alt="">`);
+// Couleur de la rubrique dont parle chaque constat
+const TINT = { pas: 'pas', habitudes: 'habitudes', sommeil: 'sommeil', bocal: 'budget', 'chaudron-plein': 'budget' };
 
 function pages(key, expenses) {
   const monday = fromKey(key);
@@ -45,13 +44,12 @@ function pages(key, expenses) {
   const newer = weeks.filter((k) => k > key).pop();
   return `
     <div class="book-page">
-      <img class="book-plate" src="assets/saisons/${seasonOf(addDays(monday, 6))}.webp" alt="">
       <h2 class="book-title" id="book-title">${s.title}</h2>
       ${s.story.map((p) => `<p>${esc(p)}</p>`).join('')}
     </div>
     <div class="book-page">
-      <h3 class="book-sub">Ce que la vallée a remarqué</h3>
-      ${s.findings.map((f) => `<div class="book-find"><span>${icon(f.icon)}</span><p>${esc(f.lead)} <strong>${esc(f.strong)}</strong>${esc(f.tail)}</p></div>`).join('')
+      <h3 class="book-sub">Ce qui ressort</h3>
+      ${s.findings.map((f) => `<div class="book-find" style="--tint:var(--${TINT[f.icon]})"><p>${esc(f.lead)} <strong>${esc(f.strong)}</strong>${esc(f.tail)}</p></div>`).join('')
         || '<p class="tile-meta">Pas encore assez de jours notés pour faire un lien. Ça viendra.</p>'}
       <p class="book-next"><strong>Pour la semaine suivante :</strong> ${esc(s.next)}</p>
       <div class="book-nav">
@@ -66,8 +64,8 @@ export async function openBook(key, { onClose } = {}) {
   const dlg = document.createElement('dialog');
   dlg.className = 'book';
   dlg.setAttribute('aria-labelledby', 'book-title');
-  dlg.innerHTML = `<button class="book-close" type="button" aria-label="Refermer le livre">✕</button>
-    <div class="book-spread"><p class="book-wait" id="book-title">La plume écrit ta semaine…</p></div>`;
+  dlg.innerHTML = `<button class="book-close" type="button" aria-label="Fermer le bilan">✕</button>
+    <div class="book-spread"><p class="book-wait" id="book-title">Préparation de ton bilan…</p></div>`;
   document.body.append(dlg);
   const spread = dlg.querySelector('.book-spread');
   let expenses = null;

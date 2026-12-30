@@ -1,5 +1,4 @@
-import { vignette, applyVignettes } from '../scene.js?v=202612260843';
-import { get, update, todayKey } from '../store.js?v=202612260843';
+import { get, update, todayKey } from '../store.js?v=202612301006';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -10,15 +9,13 @@ function weekDays() {
   return Array.from({ length: 7 }, (_, i) => new Date(now.getFullYear(), now.getMonth(), monday + i));
 }
 
-const potName = () => (get().meals[todayKey()] ? 'chaudron-plein' : 'chaudron-vide');
-
 export function renderCuisine(root) {
   const { meals } = get();
   const today = todayKey();
   root.innerHTML = `
   <section class="bento">
-    <article class="tile" data-tint="plum" style="--w:12; --h:2">
-      <div class="tile-head"><h2 class="tile-title">Semaine</h2><span class="tile-meta">note un plat, le chaudron se remplit</span></div>
+    <article class="tile" data-tint="noir" style="--w:12; --h:2">
+      <div class="tile-head"><h2 class="tile-title">Semaine</h2><span class="tile-meta">note un plat par jour</span></div>
       <div class="week">
         ${weekDays().map((d) => {
           const key = todayKey(d);
@@ -29,22 +26,19 @@ export function renderCuisine(root) {
         }).join('')}
       </div>
     </article>
-    <article class="tile" data-tint="honey" style="--w:8; --h:3; --w-md:6">
+    <article class="tile" style="--w:8; --h:2; --w-md:6">
       <div class="tile-head"><h2 class="tile-title">Recettes</h2></div>
       <p class="tile-empty">Envoie une note, un lien ou une capture à Claude pour ajouter une recette.</p>
     </article>
-    <article class="tile" data-tint="persimmon" ${vignette(potName())} style="--w:4; --h:3; --w-md:6">
+    <article class="tile" style="--w:4; --h:2; --w-md:6">
       <div class="tile-head"><h2 class="tile-title">En cuisine</h2></div>
       <p class="tile-empty">Chronos et quantités en grand (étape 4).</p>
     </article>
   </section>`;
-  applyVignettes(root);
 
   root.querySelector('.week').addEventListener('change', (e) => {
     const key = e.target.dataset.meal;
     const text = e.target.value.trim();
     update((s) => { if (text) s.meals[key] = text; else delete s.meals[key]; });
-    root.querySelector('[data-vignette]').dataset.vignette = potName();
-    applyVignettes(root);
   });
 }

@@ -1,11 +1,10 @@
-import { renderHome, paintValley, refreshHome } from './views/home.js?v=202612260843';
-import { renderBudget } from './views/budget.js?v=202612260843';
-import { renderAlmanach } from './views/almanach.js?v=202612260843';
-import { renderCuisine } from './views/cuisine.js?v=202612260843';
-import { applyAmbiance } from './ambiance.js?v=202612260843';
-import { connect, isConfigured, isConnected, wasConnected, onAuthChange } from './google.js?v=202612260843';
-import { pull, startAutoSave, onSyncStatus } from './drive.js?v=202612260843';
-import { subscribe } from './store.js?v=202612260843';
+import { renderHome, refreshHome } from './views/home.js?v=202612301006';
+import { renderBudget } from './views/budget.js?v=202612301006';
+import { renderAlmanach } from './views/almanach.js?v=202612301006';
+import { renderCuisine } from './views/cuisine.js?v=202612301006';
+import { connect, isConfigured, isConnected, wasConnected, onAuthChange } from './google.js?v=202612301006';
+import { pull, startAutoSave, onSyncStatus } from './drive.js?v=202612301006';
+import { subscribe } from './store.js?v=202612301006';
 
 const ROUTES = { accueil: renderHome, almanach: renderAlmanach, budget: renderBudget, cuisine: renderCuisine };
 const currentRoute = () => location.hash.replace('#/', '') || 'accueil';
@@ -59,13 +58,11 @@ function authButton() {
 }
 
 header();
-applyAmbiance();
-paintValley();
 authButton();
 startAutoSave();
 
 // Données remplacées par une version plus récente du Drive : on redessine
-subscribe((_, { replaced } = {}) => { if (replaced) { applyAmbiance(); route(); } });
+subscribe((_, { replaced } = {}) => { if (replaced) route(); });
 
 window.addEventListener('hashchange', () => { route(); scrollTo(0, 0); });
 route();
