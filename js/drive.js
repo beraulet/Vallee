@@ -1,6 +1,6 @@
 // Sauvegarde du fichier vallee-data.json dans ton Google Drive.
-import { api, isConnected } from './google.js?v=202612301012';
-import { get, replace, subscribe } from './store.js?v=202612301012';
+import { api, isConnected } from './google.js?v=202612301019';
+import { get, replace, subscribe } from './store.js?v=202612301019';
 
 const NAME = 'vallee-data.json';
 const FILE_KEY = 'vallee:driveFileId';

@@ -1,6 +1,6 @@
 // La page du dimanche : raconte une semaine (lundi → dimanche) à partir des données de l'app.
 // Calcul pur, sans affichage ni réseau. Une donnée absente n'est jamais racontée.
-import { todayKey } from './store.js?v=202612301012';
+import { todayKey } from './store.js?v=202612301019';
 
 const STEP_GOAL = 8000;
 const GOOD_NIGHT = 7 * 60;

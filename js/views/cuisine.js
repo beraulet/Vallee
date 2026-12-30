@@ -1,4 +1,4 @@
-import { get, update, todayKey } from '../store.js?v=202612301012';
+import { get, update, todayKey } from '../store.js?v=202612301019';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

@@ -1,9 +1,9 @@
 // Le bilan de la semaine : s'ouvre par-dessus la page et se referme (Échap, ✕ ou clic à côté).
-import { get, update, todayKey } from './store.js?v=202612301012';
-import { weekStory, weekTitle, hasWeek, latestWeek, addDays, fromKey } from './weekly.js?v=202612301012';
-import { syncHistory } from './health.js?v=202612301012';
-import { loadBudget } from './budget-sheet.js?v=202612301012';
-import { isConnected } from './google.js?v=202612301012';
+import { get, update, todayKey } from './store.js?v=202612301019';
+import { weekStory, weekTitle, hasWeek, latestWeek, addDays, fromKey } from './weekly.js?v=202612301019';
+import { syncHistory } from './health.js?v=202612301019';
+import { loadBudget } from './budget-sheet.js?v=202612301019';
+import { isConnected } from './google.js?v=202612301019';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const WEEKS_BACK = 12;
