@@ -1,7 +1,7 @@
 // Budget stocké dans un Google Sheet « Vallée – Budget » créé par l'app dans ton Drive.
 // Onglets : Dépenses, Revenus, Catégories, Récurrentes, Réglages.
-import { api } from './google.js?v=202612301019';
-import { get, update } from './store.js?v=202612301019';
+import { api } from './google.js?v=202612301040';
+import { get, update } from './store.js?v=202612301040';
 
 const SHEETS = 'https://sheets.googleapis.com/v4/spreadsheets';
 const TITLE = 'Vallée – Budget';
@@ -141,8 +141,6 @@ async function deleteRow(tab, row) {
 // Montants écrits avec un point décimal : le Sheet est en locale fr, on passe donc par des nombres JSON
 export const addExpense = ({ date, label, category, amount, origin = '' }) =>
   append('depenses', [[date, label, category, Number(amount), origin]]);
-export const addExpenses = (list) =>
-  append('depenses', list.map((e) => [e.date, e.label, e.category, Number(e.amount), e.origin || '']));
 export const addIncome = ({ date, label, amount }) => append('revenus', [[date, label, Number(amount)]]);
 export const removeExpense = (row) => deleteRow('depenses', row);
 export const removeIncome = (row) => deleteRow('revenus', row);
@@ -161,20 +159,6 @@ export async function setTarget(categories, name, target) {
   const idx = categories.findIndex((c) => c.name === name);
   if (idx < 0) return append('categories', [[name, 1, Number(target)]]);
   return setValues(`'${TABS.categories.title}'!C${idx + 2}`, [[Number(target)]]);
-}
-
-// Plusieurs objectifs en une seule requête (catégories déjà présentes dans le Sheet)
-export async function setTargets(categories, targets) {
-  const id = await ensureSpreadsheet();
-  return api(`${SHEETS}/${id}/values:batchUpdate`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      valueInputOption: 'USER_ENTERED',
-      data: targets.map((t) => ({
-        range: `'${TABS.categories.title}'!C${categories.findIndex((c) => c.name === t.name) + 2}`, values: [[Number(t.target)]],
-      })),
-    }),
-  });
 }
 
 export const addCategory = (name, priority = 1, target = 0) => append('categories', [[name, priority, Number(target)]]);

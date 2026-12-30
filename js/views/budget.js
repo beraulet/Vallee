@@ -1,10 +1,9 @@
-import { isConnected } from '../google.js?v=202612301019';
-import { get, update, todayKey } from '../store.js?v=202612301019';
+import { isConnected } from '../google.js?v=202612301040';
+import { get, update, todayKey } from '../store.js?v=202612301040';
 import {
   loadBudget, addExpense, removeExpense, addIncome, removeIncome, addRecurring, removeRecurring,
-  setSalary, setTarget, setTargets, addExpenses, spreadsheetUrl, monthOf,
-} from '../budget-sheet.js?v=202612301019';
-import { prepareImport, pendingImport, IMPORT_PREFIX } from '../budget-import.js?v=202612301019';
+  setSalary, setTarget, spreadsheetUrl, monthOf,
+} from '../budget-sheet.js?v=202612301040';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const eur = (n, d = 0) => (Number(n) || 0).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: d, maximumFractionDigits: d });
@@ -14,7 +13,7 @@ const shiftMonth = (m, k) => { const d = new Date(`${m}-01T12:00:00`); d.setMont
 const dayLabel = (k) => new Date(`${k}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
 
 // État de la vue
-const ui = { editSalary: false, month: todayKey().slice(0, 7), data: null, error: null, busy: false, editTargets: false, notice: null, showAllJournal: false, plan: null };
+const ui = { editSalary: false, month: todayKey().slice(0, 7), data: null, error: null, busy: false, editTargets: false, notice: null, showAllJournal: false };
 let root = null;
 
 /* ---------- Calculs ---------- */
@@ -38,8 +37,6 @@ export function computeMonth(data, month) {
 function dueRecurring(data, month) {
   const today = todayKey();
   if (month > today.slice(0, 7)) return [];
-  // Mois repris de l'ancien fichier : les dépenses fixes y sont déjà
-  if (data.expenses.some((e) => e.origin.startsWith(IMPORT_PREFIX) && monthOf(e.date) === month)) return [];
   const skips = get().budgetSkips || {};
   const date = month === today.slice(0, 7) ? today : `${month}-01`;
   return data.recurring
@@ -207,66 +204,6 @@ function recurringTile(data) {
     </article>`;
 }
 
-function importTile() {
-  if (!ui.plan) return '';
-  const { months, fixes, ignored } = ui.plan;
-  const todo = pendingImport(ui.plan, ui.data);
-  const n = todo.expenses.length;
-  const total = todo.expenses.reduce((s, e) => s + e.amount, 0);
-  const parts = [n ? `${n} dépense${n > 1 ? 's' : ''}` : '', todo.targets.length ? `${todo.targets.length} objectif${todo.targets.length > 1 ? 's' : ''}` : ''].filter(Boolean);
-  return `
-    <article class="tile" data-tint="budget-clair" style="--w:12; --w-md:6">
-      <div class="tile-head"><h2 class="tile-title">Reprendre l'ancien budget</h2>
-        <span class="tile-meta">${n ? `${n} dépenses · ${eur2(total)}` : 'dépenses déjà reprises'}</span></div>
-      <div class="import-cols">
-        <div>
-          <h3 class="import-title">Dans le fichier</h3>
-          <ul class="list">${months.map(([m, v]) => `
-            <li><span class="ellipsis">${esc(monthLabel(m))} <span class="tile-meta">· ${v.count} dépenses</span></span><strong>${eur2(v.total)}</strong></li>`).join('')}</ul>
-          ${todo.targets.length ? `<p class="tile-sub">${todo.targets.length} objectifs mensuels encore vides seront aussi remplis.</p>` : ''}
-          ${ignored ? `<p class="tile-sub">${ignored} ligne${ignored > 1 ? 's' : ''} sans date ou sans montant, laissée${ignored > 1 ? 's' : ''} de côté.</p>` : ''}
-        </div>
-        ${fixes.length ? `<div>
-          <h3 class="import-title">Lignes corrigées (${fixes.length})</h3>
-          <ul class="list import-fixes">${fixes.map((e) => `
-            <li><span>${esc(e.label)} <span class="tile-meta">· ${esc(dayLabel(e.date))} · ${esc(e.notes.join(', '))}</span></span><strong>${eur2(e.amount)}</strong></li>`).join('')}</ul>
-        </div>` : ''}
-      </div>
-      <div class="row-form tile-foot">
-        ${parts.length ? `<button class="btn-soft btn-primary" data-action="confirm-import" ${ui.busy ? 'disabled' : ''}>Reprendre ${parts.join(' et ')}</button>` : ''}
-        <button class="btn-soft" data-action="cancel-import">${parts.length ? 'Annuler' : 'Fermer'}</button>
-      </div>
-    </article>`;
-}
-
-async function onFile(e) {
-  const input = e.target.closest('[data-import]');
-  const file = input?.files?.[0];
-  if (!file) return;
-  try { ui.plan = await prepareImport(file, ui.data.categories); ui.error = null; }
-  catch (err) {
-    ui.plan = null;
-    ui.error = err.message === 'no-journal'
-      ? 'Pas de journal trouvé dans ce fichier : il faut un onglet avec Date, Libellé, Catégorie et Montant.'
-      : "Ce fichier n'a pas pu être lu. Choisis ton ancien budget au format .xlsx.";
-    console.warn(err);
-  }
-  render();
-}
-
-async function confirmImport() {
-  const plan = ui.plan;
-  await run(async () => {
-    // Relecture juste avant d'écrire : relancer l'import ne crée jamais de doublon
-    const data = await loadBudget();
-    const todo = pendingImport(plan, data);
-    if (todo.expenses.length) await addExpenses(todo.expenses);
-    if (todo.targets.length) await setTargets(data.categories, todo.targets);
-    ui.plan = null;
-    ui.month = plan.months.at(-1)[0];
-  }, 'Ancien budget repris.');
-}
-
 function render() {
   if (!root || !root.isConnected) return;
   const nav = `
@@ -274,8 +211,6 @@ function render() {
       <button class="icon-btn" data-month="-1" aria-label="Mois précédent">‹</button>
       <h2 class="month-title">${esc(monthLabel(ui.month))}</h2>
       <button class="icon-btn" data-month="1" aria-label="Mois suivant">›</button>
-      ${ui.data && !ui.plan && !ui.data.expenses.some((e) => e.origin.startsWith(IMPORT_PREFIX)) ? `<label class="chip import-chip">Reprendre un ancien budget
-        <input type="file" data-import accept=".xlsx" class="import-input"></label>` : ''}
       ${ui.busy ? '<span class="tile-meta">mise à jour…</span>' : ''}
       ${spreadsheetUrl() ? `<a class="chip sheet-link" href="${esc(spreadsheetUrl())}" target="_blank" rel="noopener">Ouvrir le Google Sheet</a>` : ''}
     </div>
@@ -295,7 +230,6 @@ function render() {
   root.innerHTML = `
     <div class="month-bar">${nav}</div>
     <section class="bento">
-      ${importTile()}
       ${statTiles(m)}
       ${dueTile(ui.data)}
       ${quickAddTile(ui.data)}
@@ -358,8 +292,6 @@ async function onClick(e) {
       } else render();
     } else { ui.editTargets = true; render(); }
   }
-  else if (b.dataset.action === 'confirm-import') confirmImport();
-  else if (b.dataset.action === 'cancel-import') { ui.plan = null; render(); }
   else if (b.dataset.action === 'edit-salary') { ui.editSalary = true; render(); root.querySelector('[name="salary"]')?.select(); }
   else if (b.dataset.action === 'cancel-salary') { ui.editSalary = false; render(); }
   else if (b.dataset.action === 'toggle-journal') { ui.showAllJournal = !ui.showAllJournal; render(); }
@@ -407,7 +339,6 @@ export function renderBudget(el) {
   root = el.firstElementChild;
   root.addEventListener('click', onClick);
   root.addEventListener('submit', onSubmit);
-  root.addEventListener('change', onFile);
   render();
   refresh();
 }
