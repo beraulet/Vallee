@@ -1,11 +1,11 @@
-import { renderHome, refreshHome } from './views/home.js?v=202612301116';
-import { renderJournee, refreshDay } from './views/journee.js?v=202612301116';
-import { renderBudget } from './views/budget.js?v=202612301116';
-import { renderAlmanach } from './views/almanach.js?v=202612301116';
-import { renderCuisine } from './views/cuisine.js?v=202612301116';
-import { connect, isConfigured, isConnected, wasConnected, onAuthChange } from './google.js?v=202612301116';
-import { pull, startAutoSave, onSyncStatus } from './drive.js?v=202612301116';
-import { subscribe } from './store.js?v=202612301116';
+import { renderHome, refreshHome } from './views/home.js?v=202612301151';
+import { renderJournee, refreshDay } from './views/journee.js?v=202612301151';
+import { renderBudget } from './views/budget.js?v=202612301151';
+import { renderAlmanach } from './views/almanach.js?v=202612301151';
+import { renderCuisine } from './views/cuisine.js?v=202612301151';
+import { connect, isConfigured, isConnected, wasConnected, onAuthChange } from './google.js?v=202612301151';
+import { pull, startAutoSave, onSyncStatus } from './drive.js?v=202612301151';
+import { subscribe } from './store.js?v=202612301151';
 
 const ROUTES = { accueil: renderHome, journee: renderJournee, almanach: renderAlmanach, budget: renderBudget, cuisine: renderCuisine };
 const currentRoute = () => location.hash.replace('#/', '') || 'accueil';

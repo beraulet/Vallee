@@ -1,5 +1,5 @@
 // Cache hors-ligne : l'app s'ouvre même sans réseau.
-const CACHE = 'vallee-202612301116';
+const CACHE = 'vallee-202612301151';
 const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'assets/fonts/outfit.woff2', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {

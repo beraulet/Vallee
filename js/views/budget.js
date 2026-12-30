@@ -1,9 +1,9 @@
-import { isConnected } from '../google.js?v=202612301116';
-import { get, update, todayKey } from '../store.js?v=202612301116';
+import { isConnected } from '../google.js?v=202612301151';
+import { get, update, todayKey } from '../store.js?v=202612301151';
 import {
   loadBudget, addExpense, removeExpense, addIncome, removeIncome, addRecurring, removeRecurring,
   setSalary, setTarget, spreadsheetUrl, monthOf,
-} from '../budget-sheet.js?v=202612301116';
+} from '../budget-sheet.js?v=202612301151';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const eur = (n, d = 0) => (Number(n) || 0).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: d, maximumFractionDigits: d });
