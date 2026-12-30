@@ -7,6 +7,7 @@ const defaults = () => ({
     { id: 'eau-matin', label: "Boire de l'eau au réveil" },
   ],
   meals: {},           // 'YYYY-MM-DD' -> plat prévu
+  plans: {},           // 'YYYY-MM-DD' -> créneaux de l'onglet Journée (blocs à heure fixe et flottants)
   updatedAt: 0,
 });
 
