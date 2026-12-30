@@ -1,9 +1,9 @@
 // Almanach : sommeil, pas et habitudes au fil des jours.
-import { get, update, updateDay, todayKey } from '../store.js?v=202612301017';
-import { healthReady, heartReady, syncHistory } from '../health.js?v=202612301017';
-import { connectHealth, connect } from '../google.js?v=202612301017';
-import { pastWeeks, unreadWeek, bookLabel, openBook } from '../book.js?v=202612301017';
-import { HEALTH_SCOPES } from '../config.js?v=202612301017';
+import { get, update, updateDay, todayKey } from '../store.js?v=202612301039';
+import { healthReady, heartReady, syncHistory } from '../health.js?v=202612301039';
+import { connectHealth, connect } from '../google.js?v=202612301039';
+import { pastWeeks, unreadWeek, bookLabel, openBook } from '../book.js?v=202612301039';
+import { HEALTH_SCOPES } from '../config.js?v=202612301039';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const slug = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'habitude';
