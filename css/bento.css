@@ -271,6 +271,24 @@ button.slot:hover, a.slot:hover { filter: brightness(.96); }
 .float-title { flex: 1; min-width: 0; min-height: 38px; padding: 4px 0; border: 0; background: none; text-align: left; font-weight: 500; line-height: 1.2; overflow-wrap: anywhere; }
 .float.is-done { opacity: .55; }
 .float.is-done .float-title { text-decoration: line-through; }
+.day-nav { display: flex; align-items: center; gap: 8px; }
+.day-nav h2 { font-size: 1.2rem; text-align: center; min-width: 10.5em; }
+.day-nav h2::first-letter { text-transform: uppercase; }
+.day-nav .icon-btn { width: 40px; height: 40px; font-size: 1.4rem; background: var(--neutre); color: var(--text); }
+.day-nav .icon-btn:hover { background: var(--noir); color: #fff; }
+.day [hidden] { display: none; }
+.day-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; }
+.mois { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.mois-head { font-size: .88rem; color: var(--text-soft); padding-left: 10px; }
+.mois-day { display: flex; flex-direction: column; gap: 3px; min-width: 0; min-height: 104px; padding: 8px; border: 0; border-radius: 14px; background: #fff; text-align: left; font-size: .82rem; line-height: 1.3; }
+.mois-day:hover { box-shadow: inset 0 0 0 2px var(--noir); }
+.mois-day > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mois-num { font-size: .95rem; font-weight: 600; padding-left: 3px; }
+.mois-day.is-today .mois-num { align-self: flex-start; padding: 0 9px; border-radius: 99px; background: #d92d20; color: #fff; }
+.mois-day.is-past { opacity: .5; }
+.mois-slot { padding: 2px 7px; border-radius: 7px; background: var(--tint); font-variant-numeric: tabular-nums; }
+.mois-slot.slot--imp { background: var(--noir); }
+.mois-note { padding: 0 3px; color: var(--text-soft); }
 .day-notes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .day-notes:empty { display: none; }
 .day-notes .chip { background: var(--neutre); text-decoration: none; }
@@ -281,13 +299,34 @@ button.slot:hover, a.slot:hover { filter: brightness(.96); }
 .day-form .field { flex: none; width: 100%; font-weight: 400; font-size: 1rem; background-color: var(--neutre); }
 .day-form .pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: -6px; }
 .day-form .pills .btn-soft { border-color: var(--line); font-weight: 400; }
+.day-form-date { margin-top: -10px; }
+.day-form-date::first-letter { text-transform: uppercase; }
+.day-form summary { cursor: pointer; font-size: .95rem; font-weight: 500; padding: 4px 0; }
+.day-form details > * + * { margin-top: 10px; }
+.day-form .day-form-check { flex-direction: row; align-items: center; gap: 9px; }
+.day-form-check input { width: 20px; height: 20px; accent-color: var(--noir); flex: none; }
+.day-weekdays { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.day-form .day-weekdays label { flex: none; }
+.day-weekdays input { position: absolute; opacity: 0; }
+.day-weekdays span { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--neutre); cursor: pointer; }
+.day-weekdays input:checked + span { background: var(--noir); color: #fff; }
+.day-weekdays input:focus-visible + span { outline: 2.5px solid var(--noir); outline-offset: 2px; }
+.day-weekdays .link-btn { margin-left: 4px; }
 .day-form-row { display: flex; gap: 12px; }
 .day-form-foot { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 4px; }
 .day-form-foot .link-btn { margin-right: auto; }
 .day-form .tile-error { background: var(--budget-clair); }
 @media (max-width: 760px) {
-  .day-legend { order: 3; }
+  .day-nav { order: 3; width: 100%; justify-content: space-between; }
+  .day-add { margin-left: 0; flex-wrap: wrap; }
   .day-cols { grid-template-columns: 1fr; }
   .day-col { min-height: 0; }
   .slot { flex-grow: 0; }
+}
+@media (max-width: 620px) {
+  .mois { gap: 4px; }
+  .mois-day { min-height: 62px; padding: 5px; border-radius: 10px; }
+  .mois-slot { height: 7px; padding: 0; font-size: 0; flex: none; }
+  .mois-note { display: none; }
+  .mois-head { padding-left: 4px; }
 }

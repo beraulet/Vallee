@@ -1,5 +1,5 @@
 // Google Tasks : liste par défaut, cocher, ajouter.
-import { api } from './google.js?v=202612301116';
+import { api } from './google.js?v=202612301151';
 
 const BASE = 'https://tasks.googleapis.com/tasks/v1';
 
