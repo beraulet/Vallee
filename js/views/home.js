@@ -1,18 +1,12 @@
-import { hasPainted, isMobileScene, renderPainted, lightFireflies, vignette, applyVignettes } from '../scene.js?v=202612260843';
-import { renderValley, seasonOf, momentOf } from '../valley.js?v=202612260843';
-import { get, day, update, updateDay, todayKey } from '../store.js?v=202612260843';
-import { applyAmbiance } from '../ambiance.js?v=202612260843';
-import { isConnected, connectHealth } from '../google.js?v=202612260843';
-import { HEALTH_SCOPES } from '../config.js?v=202612260843';
-import { todayEvents, quickAdd } from '../calendar.js?v=202612260843';
-import { openTasks, completeTask, addTask } from '../tasks.js?v=202612260843';
-import { jarHtml } from '../jar.js?v=202612260843';
-import { unreadWeek, bookLabel, openBook } from '../book.js?v=202612260843';
-import { potHtml } from '../pot.js?v=202612260843';
-import { monthSummary } from './budget.js?v=202612260843';
-import { healthReady, healthExpired, syncHealth } from '../health.js?v=202612260843';
+import { get, day, update, updateDay, todayKey } from '../store.js?v=202612301006';
+import { isConnected, connectHealth } from '../google.js?v=202612301006';
+import { HEALTH_SCOPES } from '../config.js?v=202612301006';
+import { todayEvents, quickAdd } from '../calendar.js?v=202612301006';
+import { openTasks, completeTask, addTask } from '../tasks.js?v=202612301006';
+import { unreadWeek, bookLabel, openBook } from '../book.js?v=202612301006';
+import { monthSummary } from './budget.js?v=202612301006';
+import { healthReady, healthExpired, syncHealth } from '../health.js?v=202612301006';
 
-const SEASON_LABEL = { hiver: 'Hiver', printemps: 'Printemps', ete: 'Été', automne: 'Automne' };
 const STEP_GOAL = 8000;
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -26,46 +20,25 @@ let root = null;
 let editingHabits = false;
 let editingSleep = false;
 
-/* ---------- Vallée ---------- */
-
-function growth() {
-  const { habits } = get();
-  const d = day();
-  if (!habits.length) return 0;
-  return habits.filter((h) => d.habits?.[h.id]).length / habits.length;
-}
-
-let resizeBound = false;
-export function paintValley() {
-  if (!resizeBound) {
-    resizeBound = true;
-    addEventListener('resize', () => paintValley());
-    // Le ciel évolue au fil de la journée
-    setInterval(() => { if (document.documentElement.dataset.moment !== momentOf()) paintValley(); }, 5 * 60 * 1000);
-  }
-  const bg = document.getElementById('valley-bg');
-  const forced = new URLSearchParams(location.search).get('moment');
-  const moment = ['matin', 'jour', 'soir', 'nuit'].includes(forced) ? forced : momentOf();
-  document.documentElement.dataset.moment = moment;
-  const aspect = innerWidth / innerHeight;
-  if (!bg) return;
-  if (!hasPainted()) { bg.innerHTML = renderValley({ growth: growth(), season: seasonOf(), moment, aspect }); return; }
-  // On ne redessine la scène que si l'image ou la lumière change, sinon les animations repartiraient à zéro
-  const key = `${moment}-${isMobileScene(aspect)}`;
-  if (bg.dataset.scene !== key) { bg.innerHTML = renderPainted({ moment, aspect }); bg.dataset.scene = key; }
-  lightFireflies(bg, growth());
-}
-
 /* ---------- Tuiles ---------- */
 
-function heroHtml() {
-  const { habits } = get();
-  const d = day();
-  const done = habits.filter((h) => d.habits?.[h.id]).length;
-  return `
-    <span class="chip">${SEASON_LABEL[seasonOf()]}<span class="long"> dans la vallée</span></span>
-    <span class="chip">${done}/${habits.length} habitude${habits.length > 1 ? 's' : ''}</span>`;
-}
+// Les 7 derniers jours, aujourd'hui compris
+const week = () => Array.from({ length: 7 }, (_, i) => {
+  const dt = new Date(); dt.setDate(dt.getDate() - 6 + i);
+  return { label: dt.toLocaleDateString('fr-FR', { weekday: 'long' }), today: i === 6, ...get().days[todayKey(dt)] };
+});
+
+// Barres du sommeil (10 h = pleine hauteur)
+const sleepBars = () => `<div class="bars">${week().map((x) =>
+    `<span class="${x.today ? 'is-today' : ''}" style="--v:${Math.min(100, (x.sleepMin || 0) / 6)}%" title="${x.label} : ${fmtSleep(x.sleepMin)}"></span>`).join('')}</div>`;
+
+// Anneaux des pas, complets à l'objectif
+const stepRings = () => `<div class="rings rings--mini">${week().map((x) => {
+    const f = Math.min(1, (x.steps || 0) / STEP_GOAL);
+    return `<svg class="ring ${x.today ? 'is-today' : ''}" viewBox="0 0 64 64"><title>${x.label} : ${x.steps != null ? `${x.steps.toLocaleString('fr-FR')} pas` : 'pas de donnée'}</title>
+      <circle cx="32" cy="32" r="26" class="ring-bg"/>
+      ${f ? `<circle cx="32" cy="32" r="26" class="ring-fill" pathLength="100" stroke-dasharray="${(f * 100).toFixed(1)} 100" transform="rotate(-90 32 32)"/>` : ''}</svg>`;
+  }).join('')}</div>`;
 
 function sleepHtml() {
   const d = day();
@@ -86,7 +59,8 @@ function sleepHtml() {
   return `
     <div class="tile-head"><h2 class="tile-title">Sommeil</h2><span class="tile-meta">${source}</span></div>
     <p class="tile-big">${fmtSleep(d.sleepMin)}</p>
-    <p class="tile-sub">${detail || '&nbsp;'}</p>
+    ${detail ? `<p class="tile-sub">${detail}</p>` : ''}
+    ${showForm ? '' : sleepBars()}
     <div class="tile-foot">
       ${showForm ? form : ''}
       <div class="link-row">
@@ -107,21 +81,6 @@ function last7(id) {
   return out.join('');
 }
 
-// L'eau se « remplit » au lieu d'être cochée
-const isWater = (h) => h.kind === 'water' || h.id === 'eau-matin';
-const BOTTLE = `
-  <svg class="bottle" viewBox="0 0 28 44" aria-hidden="true">
-    <defs><clipPath id="bottle-in"><path d="M10 6h8v5c0 1.5 4 3 4 7v20a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3V18c0-4 4-5.5 4-7Z"/></clipPath></defs>
-    <rect x="9.5" y="1.5" width="9" height="4.5" rx="1.5" class="bottle-cap"/>
-    <g clip-path="url(#bottle-in)">
-      <rect class="bottle-water" x="0" y="14" width="28" height="30"/>
-      <path class="bottle-wave" d="M0 15 q3.5 -2 7 0 t7 0 t7 0 t7 0 v4 H0Z"/>
-      <circle class="bottle-bubble" cx="11" cy="34" r="1.2"/><circle class="bottle-bubble b2" cx="17" cy="37" r="0.9"/>
-    </g>
-    <path d="M10 6h8v5c0 1.5 4 3 4 7v20a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3V18c0-4 4-5.5 4-7Z" class="bottle-glass"/>
-    <path d="M9 20v14" class="bottle-shine"/>
-  </svg>`;
-
 function habitsHtml() {
   const { habits } = get();
   const d = day();
@@ -131,8 +90,8 @@ function habitsHtml() {
     <div class="list">
       ${habits.map((h) => `
         <div class="habit-row">
-          <button class="habit ${isWater(h) ? 'habit--water' : ''}" type="button" data-habit="${esc(h.id)}" aria-pressed="${Boolean(d.habits?.[h.id])}">
-            ${isWater(h) ? BOTTLE : '<span class="check" aria-hidden="true"></span>'}
+          <button class="habit" type="button" data-habit="${esc(h.id)}" aria-pressed="${Boolean(d.habits?.[h.id])}">
+            <span class="check" aria-hidden="true"></span>
             <span class="habit-label">${esc(h.label)}</span>
             <span class="mini-dots" aria-hidden="true">${last7(h.id)}</span>
           </button>
@@ -148,13 +107,13 @@ function habitsHtml() {
 
 function stepsHtml() {
   const d = day();
-  const pct = d.steps != null ? Math.min(100, (d.steps / STEP_GOAL) * 100) : 0;
   return `
-    <div class="tile-head"><h2 class="tile-title">Pas</h2><span class="tile-meta">objectif ${STEP_GOAL.toLocaleString('fr-FR')}</span></div>
+    <div class="tile-head"><h2 class="tile-title">Pas</h2></div>
     <p class="tile-big">${d.steps != null ? d.steps.toLocaleString('fr-FR') : '–'}</p>
+    <p class="tile-sub">sur ${STEP_GOAL.toLocaleString('fr-FR')}</p>
+    ${stepRings()}
     <div class="tile-foot">
-      <div class="gauge"><span style="--v:${pct}%"></span></div>
-      ${healthReady() ? '' : `<form class="row-form" data-form="steps" style="margin-top:8px">
+      ${healthReady() ? '' : `<form class="row-form" data-form="steps">
         <input name="steps" type="number" min="0" class="field" placeholder="pas" aria-label="Nombre de pas" value="${d.steps ?? ''}">
         <button class="btn-soft" type="submit">OK</button></form>`}
     </div>`;
@@ -202,34 +161,36 @@ function tasksHtml() {
       <button class="btn-soft" type="submit">Ajouter</button></form>` : ''}`;
 }
 
-// Dernier niveau connu du bocal, pour l'afficher même quand la session Google a expiré
-const JAR_KEY = 'vallee:jar';
-function jarLevel() {
-  const month = todayKey().slice(0, 7);
-  if (cache.budget) return { known: cache.budget.rate != null, rate: cache.budget.rate, connected: true };
-  try {
-    const saved = JSON.parse(localStorage.getItem(JAR_KEY));
-    if (saved?.month === month && saved.rate != null) return { known: true, rate: saved.rate, connected: true };
-  } catch { /* rien d'enregistré */ }
-  return { known: false, connected: isConnected() };
+function budgetHtml() {
+  const m = cache.budget;
+  const eur = (n) => (Number(n) || 0).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+  let body;
+  if (!isConnected()) body = needsGoogle('ton budget');
+  else if (!m) body = `<p class="tile-empty">${cache.budgetError ? 'Budget indisponible pour le moment.' : 'Chargement…'}</p>`;
+  else {
+    const pct = m.budget ? Math.min(100, (m.spent / m.budget) * 100) : 0;
+    body = `
+      <p class="tile-big">${eur(m.reste)}</p>
+      <p class="tile-sub">reste à vivre, ${eur(m.spent)} dépensés${m.budget ? ` sur ${eur(m.budget)}` : ''}</p>
+      ${m.budget ? `<div class="tile-foot"><div class="gauge ${m.spent > m.budget ? 'over' : ''}"><span style="--v:${pct}%"></span></div></div>` : ''}`;
+  }
+  return `<div class="tile-head"><h2 class="tile-title">Budget du mois</h2></div>${body}`;
 }
 
-// Le bocal et le chaudron, posés dans l'herbe : pas de tuile, juste leur niveau. Le détail est dans leurs onglets.
-function keepsakesHtml() {
-  const jar = jarLevel();
-  const jarText = jar.known ? `Budget : il reste ${Math.max(0, Math.round(jar.rate * 100))} % des revenus du mois`
-    : jar.connected ? 'Budget : renseigne ton salaire pour remplir le bocal' : 'Budget : connecte-toi à Google pour remplir le bocal';
+function menuHtml() {
   const meal = get().meals[todayKey()];
-  const mealText = meal ? `Au menu : ${meal}` : "Aucun repas prévu aujourd'hui";
-  const week = unreadWeek();
-  return `
-    ${week ? `<button class="keepsake keepsake--book" type="button" data-week="${week}" title="${bookLabel(week)}">
-      <img src="assets/vignettes/agenda.webp" alt=""><span class="chip">Ta semaine</span></button>` : ''}
-    <a class="keepsake" href="#/budget" aria-label="${esc(jarText)}" title="${esc(jarText)}">${jarHtml(jar.rate)}</a>
-    <a class="keepsake" href="#/cuisine" aria-label="${esc(mealText)}" title="${esc(mealText)}">${potHtml(Boolean(meal))}</a>`;
+  return `<div><h2 class="tile-title">Au menu</h2><p class="tile-sub">${meal ? esc(meal) : "Rien de prévu aujourd'hui"}</p></div>
+    <span class="tile-sub">Voir la semaine</span>`;
 }
 
-const TILES = { keepsakes: keepsakesHtml, hero: heroHtml, sleep: sleepHtml, habits: habitsHtml, steps: stepsHtml, agenda: agendaHtml, tasks: tasksHtml };
+// Bilan de la semaine écoulée, affiché tant qu'il n'a pas été lu
+function weekHtml() {
+  const k = unreadWeek();
+  return k ? `<button class="tile tile--row" data-tint="semaine" type="button" data-week="${k}" style="--w:12; --h:1; --w-md:6">
+    <span><strong class="tile-title">Ton bilan est prêt</strong><br><span class="tile-sub">${bookLabel(k)}</span></span><span class="tile-sub">Lire</span></button>` : '';
+}
+
+const TILES = { week: weekHtml, budget: budgetHtml, menu: menuHtml, sleep: sleepHtml, habits: habitsHtml, steps: stepsHtml, agenda: agendaHtml, tasks: tasksHtml };
 
 function paint(...names) {
   if (!root || !root.isConnected) return;
@@ -268,18 +229,14 @@ async function loadHealth() {
       ? "Google Health refuse l'accès. Vérifie que l'API Google Health est activée dans ton projet Google Cloud."
       : 'Données de la montre indisponibles pour le moment.';
   if (!r.ok && r.detail) cache.healthError += ` (Google : ${r.detail})`;
-  applyAmbiance();
   paint('sleep', 'steps');
 }
 
 async function loadBudgetSummary() {
   if (!isConnected()) return;
-  const before = jarLevel().rate;
-  try {
-    cache.budget = await monthSummary();
-    localStorage.setItem(JAR_KEY, JSON.stringify({ month: todayKey().slice(0, 7), rate: cache.budget.rate }));
-  } catch (e) { console.warn(e); }
-  if (jarLevel().rate !== before) paint('keepsakes');
+  try { cache.budget = await monthSummary(); cache.budgetError = false; }
+  catch (e) { console.warn(e); cache.budgetError = true; }
+  paint('budget');
 }
 
 export function refreshHome() {
@@ -289,21 +246,17 @@ export function refreshHome() {
 /* ---------- Rendu + interactions ---------- */
 
 export function renderHome(el) {
-  paintValley();
-  el.innerHTML = `<div class="home">
-  <div class="hero">
-    <div class="hero-chips" data-tile="hero"></div>
-    <div class="keepsakes" data-tile="keepsakes"></div>
-  </div>
-  <section class="bento">
-    <article class="tile" data-tint="mist" data-tile="sleep" ${vignette('sommeil')} style="--w:4; --h:2; --w-md:3"></article>
-    <article class="tile" data-tint="honey" data-tile="habits" ${vignette('habitudes')} style="--w:5; --h:2; --w-md:3"></article>
-    <article class="tile" data-tint="sage" data-tile="steps" ${vignette('pas')} style="--w:3; --h:2; --w-md:6"></article>
-    <article class="tile" data-tint="jade" data-tile="agenda" ${vignette('agenda')} style="--w:6; --h:3; --w-md:6"></article>
-    <article class="tile" data-tint="blossom" data-tile="tasks" ${vignette('taches')} style="--w:6; --h:3; --w-md:6"></article>
-  </section></div>`;
+  el.innerHTML = `<section class="bento">
+    <div data-tile="week" style="display:contents"></div>
+    <article class="tile" data-tint="sommeil" data-half data-tile="sleep" style="--w:4; --w-md:3"></article>
+    <article class="tile" data-tint="pas" data-half data-tile="steps" style="--w:4; --w-md:3"></article>
+    <article class="tile" data-tint="habitudes" data-tile="habits" style="--w:4; --w-md:6"></article>
+    <article class="tile" data-tile="agenda" style="--w:4; --w-md:3"></article>
+    <article class="tile" data-tile="tasks" style="--w:4; --w-md:3"></article>
+    <a class="tile" href="#/budget" data-tint="budget" data-tile="budget" style="--w:4; --w-md:6"></a>
+    <a class="tile tile--row" href="#/cuisine" data-tint="noir" data-tile="menu" style="--w:12; --h:1; --w-md:6"></a>
+  </section>`;
   root = el.firstElementChild;
-  applyVignettes(root);
   paint(...Object.keys(TILES));
 
   root.addEventListener('click', onClick);
@@ -316,15 +269,15 @@ async function onClick(e) {
   if (!t || !root.contains(t)) return;
 
   if (t.dataset.week) {
-    openBook(t.dataset.week, { onClose: () => paint('keepsakes', 'sleep', 'steps') });
+    openBook(t.dataset.week, { onClose: () => paint('week', 'sleep', 'steps') });
   } else if (t.dataset.habit) {
     const id = t.dataset.habit;
     updateDay((dd) => { dd.habits[id] = !dd.habits[id]; });
-    paint('habits', 'hero'); paintValley();
+    paint('habits');
   } else if (t.dataset.removeHabit) {
     const id = t.dataset.removeHabit;
     update((s) => { s.habits = s.habits.filter((h) => h.id !== id); });
-    paint('habits', 'hero'); paintValley();
+    paint('habits');
   } else if (t.dataset.action === 'toggle-edit-habits') {
     editingHabits = !editingHabits; paint('habits');
   } else if (t.dataset.action === 'edit-sleep') {
@@ -357,7 +310,7 @@ async function onSubmit(e) {
       dd.sleepManual = Number.isFinite(h);
     });
     editingSleep = false;
-    applyAmbiance(); paint('sleep');
+    paint('sleep');
   } else if (kind === 'steps') {
     const n = parseInt(f.get('steps'), 10);
     updateDay((dd) => { dd.steps = Number.isFinite(n) ? n : undefined; });
@@ -370,7 +323,7 @@ async function onSubmit(e) {
       while (s.habits.some((h) => h.id === id)) id = `${slug(label)}-${i++}`;
       s.habits.push({ id, label });
     });
-    paint('habits', 'hero'); paintValley();
+    paint('habits');
     root.querySelector('[data-form="habit"] input')?.focus();
   } else if (kind === 'task') {
     const title = String(f.get('title') || '').trim();

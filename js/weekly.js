@@ -1,6 +1,6 @@
 // La page du dimanche : raconte une semaine (lundi → dimanche) à partir des données de l'app.
 // Calcul pur, sans affichage ni réseau. Une donnée absente n'est jamais racontée.
-import { todayKey } from './store.js?v=202612260843';
+import { todayKey } from './store.js?v=202612301006';
 
 const STEP_GOAL = 8000;
 const GOOD_NIGHT = 7 * 60;
@@ -74,10 +74,10 @@ function sleepSentence({ nights }) {
   const short = nights.filter((n) => n.sleep < SHORT_NIGHT).length;
   const good = nights.filter((n) => n.sleep >= GOOD_NIGHT).length;
   const mean = `${fmtH(avg(nights.map((n) => n.sleep)))} de sommeil en moyenne`;
-  if (short >= 3) return `La brume est restée un moment sur la vallée : ${plural(short, 'nuit courte', 'nuits courtes')}, et ${mean}.`;
-  if (good > nights.length / 2) return `Le ciel était clair presque toute la semaine, avec ${mean}.`;
-  if (short) return `Un peu de brume, avec ${plural(short, 'nuit courte', 'nuits courtes')}, puis une lumière plus douce : ${mean}.`;
-  return `Une lumière douce a baigné la vallée, avec ${mean}.`;
+  if (short >= 3) return `Semaine un peu courte en sommeil : ${plural(short, 'nuit courte', 'nuits courtes')}, et ${mean}.`;
+  if (good > nights.length / 2) return `Tu as bien dormi presque toute la semaine, avec ${mean}.`;
+  if (short) return `Des nuits correctes dans l'ensemble, dont ${plural(short, 'nuit courte', 'nuits courtes')} : ${mean}.`;
+  return `Des nuits régulières, avec ${mean}.`;
 }
 
 function walkSentence({ walks }) {
@@ -85,7 +85,7 @@ function walkSentence({ walks }) {
   const best = walks.reduce((a, b) => (b.steps > a.steps ? b : a));
   const reached = walks.filter((w) => w.steps >= STEP_GOAL).length;
   const goal = reached ? ` L'objectif de ${fmtN(STEP_GOAL)} pas a été atteint ${reached} jour${reached > 1 ? 's' : ''}.` : '';
-  return `${cap(weekday(best.d))}, les bottes sont allées le plus loin : ${fmtN(best.steps)} pas.${goal}`;
+  return `${cap(weekday(best.d))}, tu as marché le plus : ${fmtN(best.steps)} pas.${goal}`;
 }
 
 function habitSentence(m, habits) {
@@ -96,10 +96,10 @@ function habitSentence(m, habits) {
 
 function mealSentence({ meals }) {
   if (!meals.length) return null;
-  return meals.length === 1 ? `Le chaudron a servi une fois, pour « ${meals[0].meal} ».` : `Le chaudron a servi ${meals.length} fois, dont une pour « ${meals[0].meal} ».`;
+  return meals.length === 1 ? `Un repas était prévu : « ${meals[0].meal} ».` : `${meals.length} repas étaient prévus, dont « ${meals[0].meal} ».`;
 }
 
-/* ---------- Ce que la vallée a remarqué ---------- */
+/* ---------- Ce qui ressort ---------- */
 
 // Compare deux groupes de jours, seulement s'ils sont assez fournis pour que l'écart veuille dire quelque chose
 function contrast(a, b, minDays) {
@@ -149,7 +149,7 @@ function findings(state, m, prev, month, expenses, weekDates) {
 // Une seule proposition, la plus utile, jamais un reproche
 function nextStep(state, m) {
   const sleep = avg(m.nights.map((n) => n.sleep));
-  if (sleep != null && sleep < 390) return 'éteindre la lanterne un peu plus tôt, un soir ou deux.';
+  if (sleep != null && sleep < 390) return 'te coucher un peu plus tôt, un soir ou deux.';
   const steps = avg(m.walks.map((w) => w.steps));
   if (steps != null && steps < STEP_GOAL * 0.75) return 'une balade de plus, même courte.';
   const quiet = state.habits.map((h) => ({ h, n: m.ticks(h.id) })).filter((x) => x.n < 4).sort((a, b) => a.n - b.n)[0];

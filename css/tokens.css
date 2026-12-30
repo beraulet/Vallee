@@ -1,98 +1,28 @@
-/* Palette : pastels naturels légèrement désaturés, inspirés d'un paysage peint à l'encre */
+@font-face { font-family: "Outfit"; src: url("../assets/fonts/outfit.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+
 :root {
-  /* Parchemin & encre */
-  --paper-0: #f7f0e0;
-  --paper-1: #efe5cf;
-  --paper-2: #e2d4b5;
-  --ink-1: #2f2a22;
-  --ink-2: #5b5244;
-  --ink-3: #8c8170;
+  /* Une couleur par rubrique */
+  --sommeil: #c9d8ff;
+  --habitudes: #ffd866;
+  --pas: #b5e3c4;
+  --budget: #ffb9a0;
+  --budget-clair: #ffe3d8;
+  --coeur: #ffc8d8;
+  --semaine: #e2d6ff;
+  --neutre: #eef0f2;
+  --noir: #1b1d22;
 
-  /* Nature (noms historiques gardés, teintes « livre de contes ») */
-  --sage: #8f9d6e;        /* vert mousse */
-  --sage-deep: #66734a;   /* vert olive */
-  --jade: #6f8a80;        /* vert-de-gris */
-  --jade-deep: #44605a;
-  --river: #8eaaa8;       /* reflets d'eau */
-  --mist-blue: #6f8196;   /* bleu ardoise */
-  --roof-blue: #5a6f86;
-  --persimmon: #c99a4b;   /* ocre */
-  --terracotta: #b5674a;  /* terre cuite */
-  --blossom: #c39a88;     /* rose fané */
-  --honey: #dcab4f;       /* lanterne dorée */
-  --plum: #85768a;
-  --bark: #6b4f3a;        /* brun écorce */
+  --page: #fff;
+  --text: #1b1d22;
+  --text-soft: #4a505a;
+  --line: rgba(27, 29, 34, .12);
+  --track: rgba(27, 29, 34, .13);
+  --alert: #a8231b;
+  --good: #1f7a45;
 
-  /* Rôles */
-  --bg: var(--paper-1);
-  --surface: rgba(245, 237, 219, 0.82);
-  --surface-solid: #f8f1e1;
-  --surface-line: rgba(58, 44, 30, 0.22);
-  --text: var(--ink-1);
-  --text-soft: var(--ink-2);
-  --text-faint: var(--ink-3);
-  --accent: var(--jade-deep);
-  --accent-soft: color-mix(in oklab, var(--jade) 22%, transparent);
-  --warn: var(--terracotta);
-  --good: var(--sage-deep);
-
-  /* Ciel (piloté par l'heure) */
-  --sky-top: #e6dfc6;
-  --sky-bottom: #f1e8d3;
-  --scene-saturation: 1;
-  --scene-brightness: 1;
-  --mist-opacity: 0.15;
-  --sun-opacity: 0.9;
-
-  /* Forme : angles plus « livre », trait d'encre */
-  --radius-lg: 18px;
-  --radius-md: 14px;
-  --radius-sm: 10px;
-  --gap: clamp(10px, 1.6vw, 18px);
-  --shadow-soft: 0 1px 0 rgba(255,250,235,.6) inset, 0 10px 26px -14px rgba(45, 32, 18, .35), 0 2px 5px -2px rgba(45, 32, 18, .18);
-  --shadow-lift: 0 1px 0 rgba(255,250,235,.7) inset, 0 18px 36px -16px rgba(45, 32, 18, .42);
-
-  --font-display: "Cormorant Garamond", "EB Garamond", Georgia, serif;
-  --font-body: "Alegreya Sans", "Nunito Sans", system-ui, sans-serif;
-
+  --radius: 24px;
+  --radius-sm: 12px;
+  --gap: clamp(10px, 1.3vw, 16px);
+  --font: "Outfit", system-ui, sans-serif;
   --ease: cubic-bezier(.2, .7, .2, 1);
-  --slow: 1.6s;
-}
-
-/* Bonne nuit : lumière claire du matin */
-[data-ambiance="clair"] {
-  --scene-saturation: 0.88;
-  --scene-brightness: 1.02;
-  --mist-opacity: 0.25;
-  --sun-opacity: 0.95;
-}
-
-/* Nuit moyenne : douce, un peu voilée */
-[data-ambiance="doux"] {
-  --scene-saturation: 0.78;
-  --scene-brightness: 1.01;
-  --mist-opacity: 0.42;
-  --sun-opacity: 0.6;
-}
-
-/* Nuit courte : brume réconfortante, tons feutrés et chauds (jamais gris) */
-[data-ambiance="brume"] {
-  --surface: rgba(246, 238, 224, 0.86);
-  --scene-saturation: 0.7;
-  --scene-brightness: 1.03;
-  --mist-opacity: 0.6;
-  --sun-opacity: 0.35;
-  --accent: #a77a6b;
-}
-
-/* Le ciel suit l'heure de la journée */
-[data-moment="matin"] { --sky-top: #e9d6b8; --sky-bottom: #f3e8d2; --sun-color: #fbe6bd; }
-[data-moment="jour"]  { --sky-top: #dfe0cc; --sky-bottom: #f1e8d3; --sun-color: #fbf0cf; }
-[data-moment="soir"]  { --sky-top: #dcb48f; --sky-bottom: #eedcc1; --sun-color: #f5c58a; }
-[data-moment="nuit"]  { --sky-top: #3d4759; --sky-bottom: #77788a; --sun-color: #efe9d6; }
-/* Après une nuit courte, un voile plus chaud et feutré */
-[data-ambiance="brume"][data-moment]:not([data-moment="nuit"]) { --sky-bottom: #f1e6d6; }
-
-@media (prefers-reduced-motion: reduce) {
-  :root { --slow: 0s; }
 }

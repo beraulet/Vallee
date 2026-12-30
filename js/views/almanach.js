@@ -1,9 +1,9 @@
 // Almanach : sommeil, pas et habitudes au fil des jours.
-import { get, update, updateDay, todayKey } from '../store.js?v=202612260843';
-import { healthReady, heartReady, syncHistory } from '../health.js?v=202612260843';
-import { connectHealth, connect } from '../google.js?v=202612260843';
-import { pastWeeks, unreadWeek, bookLabel, openBook } from '../book.js?v=202612260843';
-import { HEALTH_SCOPES } from '../config.js?v=202612260843';
+import { get, update, updateDay, todayKey } from '../store.js?v=202612301006';
+import { healthReady, heartReady, syncHistory } from '../health.js?v=202612301006';
+import { connectHealth, connect } from '../google.js?v=202612301006';
+import { pastWeeks, unreadWeek, bookLabel, openBook } from '../book.js?v=202612301006';
+import { HEALTH_SCOPES } from '../config.js?v=202612301006';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const slug = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'habitude';
@@ -56,7 +56,7 @@ function sleepTiles() {
   const span = t.sleepStart && t.sleepEnd ? `${clock(t.sleepStart)} → ${clock(t.sleepEnd)}` : null;
 
   return `
-    <article class="tile" data-tint="mist" style="--w:4; --h:2; --w-md:6">
+    <article class="tile" data-tint="sommeil" style="--w:4; --h:2; --w-md:6">
       <div class="tile-head"><h2 class="tile-title">Cette nuit</h2><span class="tile-meta">${t.sleepManual ? 'saisi à la main' : t.sleepMin != null ? 'Pixel Watch' : ''}</span></div>
       <p class="tile-big">${fmtH(t.sleepMin)}</p>
       <div class="chips">
@@ -66,7 +66,7 @@ function sleepTiles() {
       </div>
       ${t.sleepMin == null ? '<p class="tile-empty">Pas encore de nuit enregistrée aujourd\'hui.</p>' : ''}
     </article>
-    <article class="tile" data-tint="plum" style="--w:8; --h:2; --w-md:6">
+    <article class="tile" data-tint="sommeil" style="--w:8; --h:2; --w-md:6">
       <div class="tile-head"><h2 class="tile-title">Trente nuits</h2><span class="tile-meta">la lune se remplit avec la durée (pleine à 8 h)</span></div>
       <div class="moons">${nights.map((d) => {
         const m = days[todayKey(d)]?.sleepMin;
@@ -101,7 +101,7 @@ function stepsTile() {
   const reached = vals.filter((v) => v != null && v >= STEP_GOAL).length;
   const known = vals.filter((v) => v != null);
   return `
-    <article class="tile" data-tint="sage" style="--w:8; --h:2; --w-md:6">
+    <article class="tile" data-tint="pas" style="--w:8; --h:2; --w-md:6">
       <div class="tile-head"><h2 class="tile-title">Sept jours de marche</h2>
         <span class="tile-meta">objectif ${fmtN(STEP_GOAL)} pas${known.length ? ` · atteint ${reached} jour${reached > 1 ? 's' : ''} sur 7` : ''}</span></div>
       <div class="rings">${week.map((d, i) => {
@@ -122,7 +122,7 @@ function heartTile() {
   const t = days[todayKey()] || {};
   const week = lastDays(7).map((d) => ({ d, x: days[todayKey(d)] })).filter(({ x }) => x?.hrAvg != null);
   if (!heartReady()) {
-    return `<article class="tile" data-tint="blossom" style="--w:4; --h:2; --w-md:6">
+    return `<article class="tile" data-tint="coeur" style="--w:4; --h:2; --w-md:6">
       <div class="tile-head"><h2 class="tile-title">Cœur</h2></div>
       <p class="tile-meta">Pour afficher ta fréquence cardiaque, reconnecte-toi une fois et accepte l'accès aux mesures de santé.</p>
       <button class="btn-soft" data-action="connect-heart" style="margin-top:auto">Ajouter le cœur</button>
@@ -130,7 +130,7 @@ function heartTile() {
   }
   const lo = Math.min(...week.map(({ x }) => x.hrMin)); const hi = Math.max(...week.map(({ x }) => x.hrMax));
   const pos = (v) => (((v - lo) / Math.max(1, hi - lo)) * 100).toFixed(1);
-  return `<article class="tile" data-tint="blossom" style="--w:4; --h:2; --w-md:6">
+  return `<article class="tile" data-tint="coeur" style="--w:4; --h:2; --w-md:6">
     <div class="tile-head"><h2 class="tile-title">Cœur</h2><span class="tile-meta">battements par minute</span></div>
     <p class="tile-big">${t.hrAvg ?? '–'}<span class="tile-unit"> moy.</span></p>
     <div class="chips">
@@ -172,7 +172,7 @@ function scoreTile() {
   const known = scores.filter((v) => v != null);
   const level = (v) => (v == null ? 0 : v < 40 ? 1 : v < 60 ? 2 : v < 80 ? 3 : 4);
   return `
-    <article class="tile" data-tint="jade" style="--w:5; --h:3; --w-md:6">
+    <article class="tile" style="--w:5; --h:3; --w-md:6">
       <div class="tile-head"><h2 class="tile-title">Forme de ${now.toLocaleDateString('fr-FR', { month: 'long' })}</h2>
         <span class="tile-meta">${known.length ? `moyenne ${Math.round(avg(known))}/100` : ''}</span></div>
       <div class="cal">
@@ -206,7 +206,7 @@ function habitsTile() {
   const nDays = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
   const month = Array.from({ length: nDays }, (_, i) => new Date(now.getFullYear(), now.getMonth(), i + 1));
   return `
-    <article class="tile" data-tint="honey" style="--w:7; --h:3; --w-md:6">
+    <article class="tile" data-tint="habitudes" style="--w:7; --h:3; --w-md:6">
       <div class="tile-head"><h2 class="tile-title">Habitudes du mois</h2>
         <button class="link-btn" data-action="toggle-edit">${editingHabits ? 'Terminé' : 'Gérer'}</button></div>
       <p class="tile-meta">Touche une case pour cocher ou décocher un jour oublié.</p>
@@ -241,10 +241,10 @@ function weeksTile() {
   const weeks = pastWeeks();
   const fresh = unreadWeek();
   return `
-    <article class="tile" data-tint="persimmon" style="--w:12; --h:1; --w-md:6">
-      <div class="tile-head"><h2 class="tile-title">Le livre des semaines</h2><span class="tile-meta">une nouvelle page chaque dimanche</span></div>
+    <article class="tile" data-tint="semaine" style="--w:12; --h:1; --w-md:6">
+      <div class="tile-head"><h2 class="tile-title">Bilans de la semaine</h2><span class="tile-meta">un nouveau bilan chaque dimanche</span></div>
       ${weeks.length ? `<div class="week-list">${weeks.map((k) => `<button class="btn-soft ${k === fresh ? 'is-new' : ''}" type="button" data-week="${k}">${bookLabel(k).replace('Semaine du ', '')}${k === fresh ? '<span class="tile-meta"> à lire</span>' : ''}</button>`).join('')}</div>`
-        : '<p class="tile-empty">La première page s\'écrira dimanche.</p>'}
+        : '<p class="tile-empty">Le premier bilan arrivera dimanche.</p>'}
     </article>`;
 }
 
