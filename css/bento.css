@@ -220,3 +220,13 @@ select.field { appearance: none; padding-right: 30px; background: #fff url("data
 .book-nav .link-btn { min-height: 44px; }
 .book-close { position: sticky; top: 14px; float: right; margin: 14px 14px -58px 0; z-index: 2; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--noir); color: #fff; }
 @media (max-width: 700px) { .book-spread { grid-template-columns: 1fr; } }
+
+/* Reprise d'un ancien budget */
+.import-chip { background: var(--neutre); cursor: pointer; position: relative; }
+.import-chip:hover, .import-chip:focus-within { background: var(--noir); color: #fff; }
+.import-input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; font-size: 0; }
+.import-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 8px 32px; }
+.import-title { font-size: .95rem; font-weight: 600; margin: 8px 0 0; }
+.import-fixes { max-height: 300px; overflow-y: auto; }
+.import-fixes li { justify-content: space-between; flex: none; }
+.import-cols + .row-form { flex-wrap: wrap; }
