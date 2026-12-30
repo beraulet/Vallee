@@ -1,10 +1,10 @@
-import { renderHome, refreshHome } from './views/home.js?v=202612301006';
-import { renderBudget } from './views/budget.js?v=202612301006';
-import { renderAlmanach } from './views/almanach.js?v=202612301006';
-import { renderCuisine } from './views/cuisine.js?v=202612301006';
-import { connect, isConfigured, isConnected, wasConnected, onAuthChange } from './google.js?v=202612301006';
-import { pull, startAutoSave, onSyncStatus } from './drive.js?v=202612301006';
-import { subscribe } from './store.js?v=202612301006';
+import { renderHome, refreshHome } from './views/home.js?v=202612301012';
+import { renderBudget } from './views/budget.js?v=202612301012';
+import { renderAlmanach } from './views/almanach.js?v=202612301012';
+import { renderCuisine } from './views/cuisine.js?v=202612301012';
+import { connect, isConfigured, isConnected, wasConnected, onAuthChange } from './google.js?v=202612301012';
+import { pull, startAutoSave, onSyncStatus } from './drive.js?v=202612301012';
+import { subscribe } from './store.js?v=202612301012';
 
 const ROUTES = { accueil: renderHome, almanach: renderAlmanach, budget: renderBudget, cuisine: renderCuisine };
 const currentRoute = () => location.hash.replace('#/', '') || 'accueil';
